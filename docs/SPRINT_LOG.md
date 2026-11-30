@@ -9599,6 +9599,10 @@ approval.
   joined with `;` so it is sent even when a monitor failed.
 - Checked: `test_review_queue_email.py`; a dry run on dev (30 regulatory,
   61 marketing, 50 of them with a link to check).
+- **Deployed 30 Nov** (bbabf52, `deploy/update.sh`): the new cron line is
+  installed; app, admin and quiz healthy; the test passes on the server. One
+  real email sent from production (Brevo accepted it): 89 regulatory (31
+  with a link to check) and 6 marketing (3) to approve.
 
 ---
 
