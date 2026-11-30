@@ -9575,8 +9575,12 @@ gives a workshop's event date as its pubDate (D-224 noted the future dates).
   only fixes their date.
 - Checked: `test_monitor_published.py`, `test_monitor_age.py`; migration
   applied on dev (no row to clear there), a future date refused by the
-  constraint. **Not deployed to production yet**: migration first, then
-  `deploy/update.sh`.
+  constraint.
+- **Deployed 30 Nov** (81eb995, migration first, then `deploy/update.sh`):
+  the migration cleared 3 production rows, all CNPD (LU) workshops found
+  28 and 30 Nov with event dates 7, 10 and 15 Dec; both constraints in
+  place. App, admin and quiz healthy, no errors in their logs; the new test
+  passes on the server.
 
 ---
 
