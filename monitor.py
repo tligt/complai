@@ -252,6 +252,28 @@ def parse_published_date(date_str: str) -> str | None:
     return None
 
 
+def published_at_for(date_str: str, found: datetime | None = None) -> str | None:
+    """The publication date to store: never after the item was found.
+
+    30 Nov: the CNPD (LU) feed gives a workshop's event date as its pubDate,
+    so an item found on 28 Nov read "published 15 Dec". A date after
+    discovery is not a publication date: stored as unknown (None), and the
+    review page falls back on the date found. Compared by day (UTC): CNIL
+    stamps its items 12:00 on the day, often after a morning run found them."""
+    iso = parse_published_date(date_str)
+    if not iso:
+        return None
+    try:
+        d = datetime.fromisoformat(iso)
+    except ValueError:
+        return None
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone.utc)
+    found = found or datetime.now(timezone.utc)
+    later = d.astimezone(timezone.utc).date() > found.astimezone(timezone.utc).date()
+    return None if later else iso
+
+
 # ── Mistral summarisation ─────────────────────────────────────
 
 def summarise_and_categorise(
@@ -370,7 +392,7 @@ Is this relevant to EU SME compliance? Summarise and categorise."""
                 "action_required":    analysis.get("action_required", False),
                 "action_description": analysis.get("action_description", ""),
                 "language":           lang,
-                "published_at":       parse_published_date(item.get("published_raw", "")),
+                "published_at":       published_at_for(item.get("published_raw", "")),
                 "status":             "pending",
             })
 
@@ -589,7 +611,7 @@ def run_monitoring(triggered_by: str = "cron") -> dict:
                         kept.append(item)
                         kept_this_run.append({
                             "title": item["title"], "summary": "", "source": source["name"],
-                            "published_at": parse_published_date(item.get("published_raw", "")),
+                            "published_at": published_at_for(item.get("published_raw", "")),
                         })
                 raw_items = kept
 

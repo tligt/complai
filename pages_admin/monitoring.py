@@ -377,7 +377,7 @@ with tab_reg:
             m_summary = st.text_area("Summary *", height=100)
             m_action_required = st.checkbox("Action required")
             m_action_desc = st.text_input("Action description", disabled=not m_action_required)
-            m_published_date = st.date_input("Published date", value=datetime.now())
+            m_published_date = st.date_input("Published date", value=datetime.now(), max_value=datetime.now())
 
             m_submitted = st.form_submit_button("➕ Add item", type="primary")
             if m_submitted:
@@ -737,7 +737,7 @@ with tab_mkt:
             m2_severity = st.selectbox("Severity", ["info", "important", "urgent"], key="m2_severity")
             m2_url = st.text_input("External source URL (leave blank for RECOSA-authored pieces)",
                                      key="m2_url")
-            m2_published_date = st.date_input("Published date", value=datetime.now(), key="m2_pubdate")
+            m2_published_date = st.date_input("Published date", value=datetime.now(), max_value=datetime.now(), key="m2_pubdate")
 
         m2_summary = st.text_area("Card summary (2-3 sentences) *", height=80, key="m2_summary")
 

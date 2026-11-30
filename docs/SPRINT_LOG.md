@@ -9553,6 +9553,31 @@ summarised them (Mistral cost) and queued them.
 - **Deployed 27 Nov** (fb1ce6f): apps healthy, the test passes on the server.
   20 regulatory sources now.
 
+### D-226 — A monitored item is never published after it was found, 30 Nov
+
+By the user: "Data Protection Basics: Artificial Intelligence — CNPD (LU)"
+(a //COMPLET// workshop) read found 28 Nov, published 15 Dec. The CNPD feed
+gives a workshop's event date as its pubDate (D-224 noted the future dates).
+
+- `monitor.published_at_for()`: a date after the day found is stored as
+  unknown (null), so the review page falls back on the date found. Used for
+  every saved regulatory item and the skip_if_covered comparison. The
+  marketing monitor's `_parse_date` does the same. Compared by **day (UTC)**:
+  CNIL stamps its items 12:00 on the day, often after the morning run found
+  them (4 such rows on dev, kept).
+- The two manual "Published date" fields on the back office Monitoring page
+  stop at today.
+- `migration_d226_published_not_after_found.sql`: clears the published date
+  of rows already stored with a later day than found, and adds a check
+  constraint on `regulatory_updates` (vs `detected_at`) and
+  `marketing_updates` (vs `created_at`), so nothing else can write one.
+- The workshops themselves should still be rejected in review (D-224); this
+  only fixes their date.
+- Checked: `test_monitor_published.py`, `test_monitor_age.py`; migration
+  applied on dev (no row to clear there), a future date refused by the
+  constraint. **Not deployed to production yet**: migration first, then
+  `deploy/update.sh`.
+
 ---
 
 *End of record. Append at sprint close.*

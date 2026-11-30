@@ -366,9 +366,14 @@ def _parse_date(date_str: str) -> str | None:
     ]
     for fmt in formats:
         try:
-            return datetime.strptime(date_str.strip(), fmt).isoformat()
+            d = datetime.strptime(date_str.strip(), fmt)
         except ValueError:
             continue
+        # Never after discovery (30 Nov, as monitor.published_at_for): an
+        # event's date is not a publication date.
+        aware = d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+        later = aware.astimezone(timezone.utc).date() > datetime.now(timezone.utc).date()
+        return None if later else d.isoformat()
     return None
 
 
