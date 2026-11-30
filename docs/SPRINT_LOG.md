@@ -9582,6 +9582,24 @@ gives a workshop's event date as its pubDate (D-224 noted the future dates).
   place. App, admin and quiz healthy, no errors in their logs; the new test
   passes on the server.
 
+### D-227 — A daily email to the owner: monitoring updates to approve, 30 Nov
+
+By the user: after the morning monitoring runs, an email to the owner's
+recosa.eu address with how many regulatory and marketing updates wait for
+approval.
+
+- `review_queue_email.py`: counts `regulatory_updates` and
+  `marketing_updates` with status pending or url_flagged (a link to check,
+  also waiting on a decision, noted in the body). Subject e.g. "RECOSA: 26
+  regulatory and 32 marketing updates to approve"; a button to the back
+  office Monitoring page. To `OWNER_ALERT_EMAIL` (already set on production,
+  as for owner_alerts.py), through Brevo. Sent every day, a zero included,
+  so a missing email means the monitors did not run.
+- Cron: the 07:00 UTC line now runs it after `monitor_marketing.py`,
+  joined with `;` so it is sent even when a monitor failed.
+- Checked: `test_review_queue_email.py`; a dry run on dev (30 regulatory,
+  61 marketing, 50 of them with a link to check).
+
 ---
 
 *End of record. Append at sprint close.*
