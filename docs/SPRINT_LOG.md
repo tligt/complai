@@ -9664,7 +9664,11 @@ a month, then once a week).
   judged; repeats within one source's answer are caught too. Academic
   conferences (calls for papers, IEEE/ACM/EAI) now named among the "not
   worth it"; the two such rows from the first run (SYSAI, EAI GOODTECHS)
-  removed.
+  removed. Deployed (14db122); a second run: 29 found, 5 new, 2 with a link
+  to check, 0 errors — 12 opportunities on production. **Open:** the EU
+  Commission query came back empty twice on both production runs (it worked
+  on dev); the search agent alone is not reliable for the Commission's own
+  events pages.
 
 ---
 
