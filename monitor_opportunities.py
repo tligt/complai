@@ -6,10 +6,14 @@ support programmes in AI and compliance/RegTech that RECOSA could attend,
 apply to or enter — the kind the Apply AI Summit and AI Boost were, both
 missed in 2026.
 
-Same machinery as monitor_marketing.py: the search queries are the
+Same machinery as monitor_marketing.py: the sources are the
 monitoring_sources rows with monitor_type = 'opportunities' (back office →
-Monitoring → Sources), each run through the Mistral search agent; Mistral
-Large then judges relevance per source (one call per source). Every link is
+Monitoring → Sources). A "search" source's query runs through the Mistral
+search agent; a "scrape" source is a page read directly (its main text with
+its links), from which Mistral Large lists the upcoming items — for the
+Commission's own events pages, where the search agent often came back empty
+(D-228, 1 Dec). Mistral Large then judges relevance per source (one call
+per source). Every link is
 checked (url_validation); a failing one is saved as url_flagged. Repeats are
 skipped by link or by name (dedup.same_item), and anything already closed
 is dropped.
@@ -206,6 +210,93 @@ def _search_once(query: str, api_key: str, agent_id: str, today: date) -> list[d
         return []
 
 
+PAGE_CHARS = 15000      # a calendar page's main text is 2-6k; the cap guards odd pages
+_ITEMS_FORMAT = (
+    "Return ONLY a JSON array:\n"
+    '[{"name":"...","kind":"event|award|competition|call|programme",'
+    '"organiser":"...","starts_on":"YYYY-MM-DD or empty","ends_on":"YYYY-MM-DD or empty",'
+    '"deadline":"YYYY-MM-DD application/registration deadline or empty",'
+    '"location":"city, country or Online","cost":"free / price / unknown",'
+    '"url":"...","description":"2-3 sentences: what it is and who it is for"}]'
+)
+
+
+def page_text(html: str, base_url: str) -> str:
+    """A page's main content as text, each link written "label <absolute
+    url>" so the model can give an item's own page. Menus, header and footer
+    left out."""
+    from urllib.parse import urljoin
+    from bs4 import BeautifulSoup
+    soup = BeautifulSoup(html or "", "html.parser")
+    for tag in soup(["script", "style", "nav", "header", "footer", "noscript", "form"]):
+        tag.decompose()
+    main = soup.find("main") or soup.body or soup
+    for a in main.find_all("a"):
+        href = (a.get("href") or "").strip()
+        label = a.get_text(" ", strip=True)
+        if href and not href.startswith(("#", "mailto:", "javascript:")):
+            a.replace_with(f"{label} <{urljoin(base_url, href)}>")
+    return re.sub(r"\s+", " ", main.get_text(" ", strip=True))[:PAGE_CHARS]
+
+
+def read_page(source: dict, api_key: str, today: date) -> list[dict]:
+    """A "scrape" source: fetch its page, have Mistral Large list the
+    upcoming items on it. Tried once more when the answer is unreadable."""
+    url = source.get("url") or ""
+    try:
+        r = requests.get(url, timeout=30,
+                         headers={"User-Agent": "Mozilla/5.0 (compatible; RECOSA-monitor)"})
+        r.raise_for_status()
+    except Exception as e:
+        print(f"  Page not read: {e}")
+        return []
+    text = page_text(r.text, url)
+    if len(text) < 200:
+        print(f"  Page nearly empty ({len(text)} characters)")
+        return []
+    from mistral_text import message_text
+    prompt = (
+        f"Today is {today.isoformat()}. Below is the text of {url}, links written "
+        "as \"label <url>\".\n\n"
+        "List every event, webinar, summit, award, competition, call or programme on it "
+        "that is still UPCOMING or OPEN today — skip past ones. When a date has no "
+        "year, work it out from today and the page (a date already passed this year "
+        "without a year is next year only if the page says so; otherwise it is past). "
+        "Use the item's own link from the page as url (not the page itself unless "
+        "there is none). Do not invent anything that is not on the page; return [] "
+        "if nothing is upcoming.\n\n"
+        f"{_ITEMS_FORMAT}\n\nPAGE:\n{text}"
+    )
+    for attempt in (1, 2):
+        try:
+            resp = requests.post(
+                f"{MISTRAL_API_BASE}/chat/completions",
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json={"model": "mistral-large-latest", "temperature": 0.1,
+                      "reasoning_effort": "low",
+                      "messages": [{"role": "user", "content": prompt}],
+                      "max_tokens": 6000},
+                timeout=180,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            try:
+                from database import log_mistral_usage
+                log_mistral_usage(data, "opportunities_page")
+            except Exception:
+                pass
+            raw = message_text(data)
+            clean = re.sub(r"```json|```", "", raw or "").strip()
+            if re.search(r"\[[\s\S]*\]", clean):
+                return normalise(_json_array(raw))
+            print(f"  Page answer unreadable: {(raw or '(empty)')[:200]!r}")
+        except Exception as e:
+            print(f"  Page reading failed: {e}")
+        if attempt == 1:
+            time.sleep(5)
+    return []
+
+
 def assess(items: list[dict], source: dict, api_key: str) -> tuple[list[dict], int, int, bool]:
     """One Mistral Large call for a source's items: which are worth RECOSA's
     time, with a short summary and why. Returns (kept items, in, out, ok).
@@ -349,7 +440,8 @@ def run_opportunities_monitoring(triggered_by: str = "cron") -> dict:
     admin = get_supabase_admin()
     run_id = start_monitor_run("opportunities", triggered_by=triggered_by)
     sources = [s for s in load_monitoring_sources(monitor_type="opportunities")
-               if s.get("fetch_type") == "search" and s.get("query")]
+               if (s.get("fetch_type") == "search" and s.get("query"))
+               or (s.get("fetch_type") == "scrape" and s.get("url"))]
     if not sources:
         print("  No active opportunities sources.")
         if run_id:
@@ -376,7 +468,10 @@ def run_opportunities_monitoring(triggered_by: str = "cron") -> dict:
         stat = {"name": source["name"], "fetched": 0, "saved": 0, "skipped": 0,
                 "flagged": 0, "error": None}
         try:
-            items = search(source["query"], api_key, agent_id, today)
+            if source.get("fetch_type") == "scrape":
+                items = read_page(source, api_key, today)
+            else:
+                items = search(source["query"], api_key, agent_id, today)
             stat["fetched"] = len(items); fetched += len(items)
             print(f"  {len(items)} found")
             fresh = []

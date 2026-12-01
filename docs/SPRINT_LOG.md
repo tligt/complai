@@ -9640,8 +9640,10 @@ a month, then once a week).
 - Cron: Mondays 06:00 UTC, before the 07:00 monitors and the email.
 - **Queries, tested on dev:** the long ones listing many organisations came
   back empty (EU Commission, Belgium); short concrete ones work. The EU
-  Commission query now finds the Apply AI Summit 2027, the AI Pact and Apply
-  AI webinars and the AI-BOOST AI Challenge Competition (deadline 25 Feb).
+  Commission query found the Apply AI Summit 2027, the AI Pact and Apply
+  AI webinars and the AI-BOOST AI Challenge Competition "deadline 25 Feb" —
+  **that deadline was invented**: the competition's own page says it is
+  closed (found the same day, see the pages below).
 - Checked: `test_monitor_opportunities.py`, `test_review_queue_email.py`;
   migration applied on dev; two real runs on dev (2nd: 36 found, 10 new,
   4 with a link to check, 0 errors); the tab rendered with dev data in a
@@ -9669,6 +9671,19 @@ a month, then once a week).
   Commission query came back empty twice on both production runs (it worked
   on dev); the search agent alone is not reliable for the Commission's own
   events pages.
+- **Pages read directly, same day** (by the user's go-ahead): an
+  opportunities source with fetch_type "scrape" is a page — its main text,
+  each link written "label <url>" (`page_text`), from which Mistral Large
+  lists the items still upcoming or open (`read_page`, tried twice), told
+  not to invent anything; then the same screening, link check and repeat
+  check. `migration_d228_opportunity_pages.sql` adds three: the
+  Commission's events calendar (every DG CONNECT event, full dates — it
+  lists "Product Cybersecurity: Making CRA a Reality", 11 Dec, which no
+  search found), the AI Pact events page, AI-BOOST's news. Tried on dev:
+  the calendar gave 7 upcoming events; AI Pact and AI-BOOST gave none,
+  rightly (no webinar announced; the challenge closed). The Apply AI
+  webinars page was left out: no years on its dates, and the model put
+  past webinars in 2027.
 
 ---
 

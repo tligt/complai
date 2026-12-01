@@ -79,6 +79,17 @@ check("repeat: same name with a year", O.is_repeat({"name": "EIC Accelerator 202
 check("not a repeat: another programme", not O.is_repeat({"name": "EIC Transition 2027", "url": ""}, ["EIC Accelerator"], set()))
 check("new one", not O.is_repeat({"name": "RegTech Awards Luxembourg 2027", "url": ""}, names, urls))
 
+# Reading a page: main text only, links absolute and kept with their label
+_html = """<html><body><nav><a href="/en/menu">Menu</a></nav>
+<main><h1>Calendar</h1><p>11 December 2026
+<a href="/en/events/product-cybersecurity-making-cra-reality">Product Cybersecurity: Making CRA a Reality</a></p>
+<a href="#top">Top</a><script>var x = 1;</script></main><footer>Contact</footer></body></html>"""
+_t = O.page_text(_html, "https://digital-strategy.ec.europa.eu/en/events")
+check("page: link made absolute, label kept",
+      "Product Cybersecurity: Making CRA a Reality <https://digital-strategy.ec.europa.eu/en/events/product-cybersecurity-making-cra-reality>" in _t)
+check("page: menu, footer and script left out", "Menu" not in _t and "Contact" not in _t and "var x" not in _t)
+check("page: in-page anchor not turned into a link", "<https://digital-strategy.ec.europa.eu/en/events#top>" not in _t)
+
 # Assessment: a failed call is tried once more; twice failed → not ok
 _calls = []
 _orig_once, _orig_sleep = O._assess_once, O.time.sleep
