@@ -9690,7 +9690,9 @@ a month, then once a week).
   the calendar gave 8 events and the screening kept "Product Cybersecurity:
   Making CRA a Reality" (11 Dec). 27 opportunities on production (18 new,
   9 with a link to check). The "EU Commission — AI events and summits"
-  search query came back empty a third time; the calendar page now covers it.
+  search query came back empty a third time; the calendar page now covers it,
+  so it is switched off (by the user, on production and dev; still listed
+  under Sources, can be switched back on).
 
 ---
 
