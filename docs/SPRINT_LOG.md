@@ -9649,10 +9649,14 @@ a month, then once a week).
   in the back office itself** (needs a login). The links flagged on dev
   looked invented (e.g. "Code & Compliance 2027 — FOSDEM Edition"): treat
   "Link to check" rows with doubt.
-- **Not deployed.** To deploy: the migration on production's database
-  (`docker exec -i supabase-db psql -U postgres -v ON_ERROR_STOP=1 -1 <
-  migration_d228_opportunities.sql`), then `NOTIFY pgrst, 'reload schema'`,
-  then `deploy/update.sh` (installs the cron line).
+- **Deployed 1 Dec** (9358609): pulled, the migration applied on
+  production's database (`psql -v ON_ERROR_STOP=1 -1`: table, RLS on,
+  both constraints, 8 sources), `NOTIFY pgrst, 'reload schema'`, then
+  `deploy/update.sh`. The cron line is installed (Mondays 06:00 UTC); app,
+  admin and quiz healthy, no errors in their logs; both tests pass on the
+  server; the email's dry run on production reads the new table
+  ("Opportunities: 0 new to look at"). No production run yet: the first is
+  Monday 7 Dec, unless started with Run now.
 
 ---
 
