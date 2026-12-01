@@ -206,11 +206,31 @@ def _search_once(query: str, api_key: str, agent_id: str, today: date) -> list[d
         return []
 
 
-def assess(items: list[dict], source: dict, api_key: str) -> tuple[list[dict], int, int]:
+def assess(items: list[dict], source: dict, api_key: str) -> tuple[list[dict], int, int, bool]:
     """One Mistral Large call for a source's items: which are worth RECOSA's
-    time, with a short summary and why. Returns (kept items, in, out)."""
+    time, with a short summary and why. Returns (kept items, in, out, ok).
+    A failed or unreadable call is tried once more (a 520 lost a source's six
+    items on production's first run, 1 Dec); ok is False if both failed."""
     if not items:
-        return [], 0, 0
+        return [], 0, 0, True
+    t_in = t_out = 0
+    for attempt in (1, 2):
+        verdicts, i, o = _assess_once(items, source, api_key)
+        t_in += i; t_out += o
+        if verdicts is not None:
+            break
+        if attempt == 1:
+            print("  Trying the assessment once more.")
+            time.sleep(5)
+    else:
+        return [], t_in, t_out, False
+    kept = _apply_verdicts(items, verdicts)
+    print(f"  Assessment: {len(kept)} of {len(items)} worth a look")
+    return kept, t_in, t_out, True
+
+
+def _assess_once(items: list[dict], source: dict, api_key: str) -> tuple[list | None, int, int]:
+    """(verdicts, or None when the call failed or was unreadable; in; out)."""
     from mistral_text import message_text
     listing = "\n".join(
         f"{i}. {it['name']} ({it['kind']}) — organiser: {it.get('organiser') or '?'}; "
@@ -229,7 +249,8 @@ def assess(items: list[dict], source: dict, api_key: str) -> tuple[list[dict], i
         "Not worth it: events for large enterprises only, academic-only calls, calls for "
         "public bodies or consortia only, non-EU events without online access, generic "
         "tech events with no AI/compliance angle, training courses and certifications, "
-        "scientific symposia, programmes for unrelated sectors (health, defence, "
+        "academic or scientific conferences and symposia (calls for papers, IEEE, ACM, "
+        "EAI, Springer proceedings), programmes for unrelated sectors (health, defence, "
         "agriculture), policy documents, strategies and consultations.\n\n"
         "Return ONLY a JSON array, one object per item, same order:\n"
         '[{"index":0,"relevant":true,"kind":"event|award|competition|call|programme",'
@@ -256,14 +277,19 @@ def assess(items: list[dict], source: dict, api_key: str) -> tuple[list[dict], i
         resp.raise_for_status()
         data = resp.json()
         usage = data.get("usage", {})
+        i, o = usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)
         text = message_text(data)
         verdicts = _json_array(text)
         if not verdicts:
             print(f"  Assessment unreadable: {(text or '(empty)')[:300]!r}")
+            return None, i, o
+        return verdicts, i, o
     except Exception as e:
         print(f"  Assessment failed: {e}")
-        return [], 0, 0
+        return None, 0, 0
 
+
+def _apply_verdicts(items: list[dict], verdicts: list) -> list[dict]:
     kept = []
     for v in verdicts:
         if not isinstance(v, dict) or not v.get("relevant"):
@@ -281,8 +307,7 @@ def assess(items: list[dict], source: dict, api_key: str) -> tuple[list[dict], i
             "startup_eligible": elig if isinstance(elig, bool) else None,
         })
         kept.append(it)
-    print(f"  Assessment: {len(kept)} of {len(items)} worth a look")
-    return kept, usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)
+    return kept
 
 
 # ── Saving ─────────────────────────────────────────────────────────────────
@@ -359,16 +384,24 @@ def run_opportunities_monitoring(triggered_by: str = "cron") -> dict:
                 if is_closed(it, today):
                     print(f"  ⤷ Closed: {it['name'][:60]}")
                     continue                       # counted as not relevant
-                if is_repeat(it, seen_names, seen_urls):
+                fresh_names = [f["name"] for f in fresh]
+                fresh_urls = {f["url"].lower() for f in fresh if f["url"]}
+                if is_repeat(it, seen_names + fresh_names, seen_urls | fresh_urls):
                     stat["skipped"] += 1; skipped += 1
                     print(f"  ⤷ Known: {it['name'][:60]}")
                     continue
                 fresh.append(it)
-                seen_names.append(it["name"])
-                if it["url"]:
-                    seen_urls.add(it["url"].lower())
-            kept, i, o = assess(fresh, source, api_key)
+            kept, i, o, ok = assess(fresh, source, api_key)
             t_in += i; t_out += o
+            if ok:
+                # Only once judged: a source whose assessment failed must not
+                # block the same items found by a later source (1 Dec).
+                for it in fresh:
+                    seen_names.append(it["name"])
+                    if it["url"]:
+                        seen_urls.add(it["url"].lower())
+            else:
+                stat["error"] = "assessment failed twice"; errors += 1
             for it in kept:
                 it["source"] = source["name"]
             valid, flagged = validate_items_urls(kept) if kept else ([], [])

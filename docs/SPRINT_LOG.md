@@ -9655,8 +9655,16 @@ a month, then once a week).
   `deploy/update.sh`. The cron line is installed (Mondays 06:00 UTC); app,
   admin and quiz healthy, no errors in their logs; both tests pass on the
   server; the email's dry run on production reads the new table
-  ("Opportunities: 0 new to look at"). No production run yet: the first is
-  Monday 7 Dec, unless started with Run now.
+  ("Opportunities: 0 new to look at").
+- **First production run, 1 Dec** (by request): 39 found, 5 new, 2 with a
+  link to check. It showed a bug: "Compliance and privacy conferences" lost
+  its 6 items to a Mistral 520 on the assessment, and they still counted as
+  seen, so later sources skipped them as "Known". Fixed: a failed or
+  unreadable assessment is tried once more; items count as seen only once
+  judged; repeats within one source's answer are caught too. Academic
+  conferences (calls for papers, IEEE/ACM/EAI) now named among the "not
+  worth it"; the two such rows from the first run (SYSAI, EAI GOODTECHS)
+  removed.
 
 ---
 

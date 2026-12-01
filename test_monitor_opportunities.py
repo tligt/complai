@@ -79,5 +79,20 @@ check("repeat: same name with a year", O.is_repeat({"name": "EIC Accelerator 202
 check("not a repeat: another programme", not O.is_repeat({"name": "EIC Transition 2027", "url": ""}, ["EIC Accelerator"], set()))
 check("new one", not O.is_repeat({"name": "RegTech Awards Luxembourg 2027", "url": ""}, names, urls))
 
+# Assessment: a failed call is tried once more; twice failed → not ok
+_calls = []
+_orig_once, _orig_sleep = O._assess_once, O.time.sleep
+O.time.sleep = lambda s: None
+O._assess_once = lambda *a: (_calls.append(1), (None, 0, 0))[1]
+_items = [{"name": "Apply AI Summit 2027", "kind": "event", "description": "x"}]
+check("assessment failed twice: nothing kept, not ok, two calls",
+      O.assess(_items, {"name": "S"}, "k")[3] is False and len(_calls) == 2)
+_seq = [None, [{"index": 0, "relevant": True, "kind": "event", "summary": "s",
+                "relevance_reason": "r", "startup_eligible": True}]]
+O._assess_once = lambda *a: (_seq.pop(0), 5, 7)
+_k, _i, _o, _ok = O.assess(_items, {"name": "S"}, "k")
+check("assessment second try: kept, tokens of both", _ok and len(_k) == 1 and (_i, _o) == (10, 14))
+O._assess_once, O.time.sleep = _orig_once, _orig_sleep
+
 print("All opportunities monitor tests passed." if not failures else f"{len(failures)} failure(s).")
 raise SystemExit(1 if failures else 0)
