@@ -288,9 +288,10 @@ def _linkedin_draft_block(u: dict, context: str, table: str, prefix: str):
 
 
 # ── Tabs ──────────────────────────────────────────────────────
-tab_reg, tab_mkt, tab_sources, tab_runs = st.tabs([
+tab_reg, tab_mkt, tab_opp, tab_sources, tab_runs = st.tabs([
     "📋 Regulatory Feed",
     "📣 Marketing Feed",
+    "🎟️ Opportunities",
     "⚙️ Sources",
     "🕓 Run History",
 ])
@@ -1051,17 +1052,26 @@ with tab_mkt:
 # TAB 3 — SOURCES
 # ═══════════════════════════════════════════════════════════════
 
+# ═══════════════════════════════════════════════════════════════
+# TAB — OPPORTUNITIES (D-228)
+# ═══════════════════════════════════════════════════════════════
+
+with tab_opp:
+    import opportunities_view
+    opportunities_view.render(get_supabase_admin())
+
+
 with tab_sources:
     st.subheader("Monitoring sources")
-    st.caption("Add, remove, or toggle sources for regulatory and marketing monitoring. Changes take effect on the next run.")
+    st.caption("Add, remove, or toggle sources for regulatory, marketing and opportunities monitoring. Changes take effect on the next run.")
 
     source_type_tab = st.radio(
         "Show",
-        ["Regulatory", "Marketing"],
+        ["Regulatory", "Marketing", "Opportunities"],
         horizontal=True,
         key="source_type_tab",
     )
-    monitor_type_key = "regulatory" if source_type_tab == "Regulatory" else "marketing"
+    monitor_type_key = source_type_tab.lower()
 
     sources = load_monitoring_sources(monitor_type=monitor_type_key)
 
@@ -1116,8 +1126,9 @@ with tab_sources:
             new_cat  = st.text_input("Category", placeholder="e.g. Policy, Press, Competition")
         with col2:
             new_fetch_type    = st.selectbox("Fetch type", ["search", "rss", "scrape"])
-            new_monitor_type  = st.selectbox("Monitor type", ["regulatory", "marketing"],
-                                              index=0 if monitor_type_key == "regulatory" else 1)
+            _mtypes = ["regulatory", "marketing", "opportunities"]
+            new_monitor_type  = st.selectbox("Monitor type", _mtypes,
+                                              index=_mtypes.index(monitor_type_key))
             if new_fetch_type == "search":
                 new_query = st.text_input("Search query *",
                                            placeholder="e.g. GDPR enforcement fine Belgium 2026")
@@ -1177,7 +1188,7 @@ with tab_runs:
     with col_r1:
         run_type_filter = st.selectbox(
             "Monitor type",
-            ["all", "regulatory", "marketing", "audit"],
+            ["all", "regulatory", "marketing", "opportunities", "audit"],
             key="run_type_filter",
         )
     with col_r2:

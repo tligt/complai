@@ -22,6 +22,10 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # Then (D-227) the owner's email: how many updates wait for approval. After
 # `;`, not `&&`, so it is sent even when a monitor failed.
 0 7 * * *     root  cd /opt/recosa/app/deploy && docker compose run --rm -T jobs python monitor.py >> /var/log/recosa/monitor.log 2>&1 && docker compose run --rm -T jobs python monitor_marketing.py >> /var/log/recosa/monitor_marketing.log 2>&1; docker compose run --rm -T jobs python review_queue_email.py >> /var/log/recosa/review_queue_email.log 2>&1
+# Opportunities (D-228) — events, awards, competitions, calls in AI and
+# compliance; weekly, Mondays, done before the 07:00 run so its finds are in
+# that morning's owner email (and clear of Mistral's rate limit).
+0 6 * * 1     root  cd /opt/recosa/app/deploy && docker compose run --rm -T jobs python monitor_opportunities.py >> /var/log/recosa/monitor_opportunities.log 2>&1
 # Website audit subscriptions — the script decides which are due
 0 8 * * *     root  cd /opt/recosa/app/deploy && docker compose run --rm -T jobs python monitor_audits.py >> /var/log/recosa/monitor_audits.log 2>&1
 # Free-check results, once the email is confirmed

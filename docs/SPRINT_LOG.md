@@ -9604,6 +9604,56 @@ approval.
   real email sent from production (Brevo accepted it): 89 regulatory (31
   with a link to check) and 6 marketing (3) to approve.
 
+### D-228 — Opportunities monitor: events, awards, competitions, calls, 1 Dec
+
+By the user: the Apply AI Summit (Commission) and AI Boost
+(aiboost-project.eu) were missed. A weekly search for events, awards,
+competitions and calls in AI and compliance tools (the user first said twice
+a month, then once a week).
+
+- `monitor_opportunities.py`: the marketing monitor's machinery — the
+  queries are `monitoring_sources` rows with `monitor_type = 'opportunities'`
+  (8 to start: EU Commission AI events, EU calls for AI SMEs, AI startup
+  awards, RegTech/privacy awards, compliance conferences, Belgium,
+  France/Luxembourg, big tech events with startup programmes), each run
+  through the Mistral search agent, then one Mistral Large call per source
+  judges which are worth RECOSA's time (training courses, scientific
+  symposia, unrelated sectors and policy papers out). Links checked
+  (`url_validation`, a failing one saved as url_flagged); anything already
+  closed dropped; repeats skipped by link or by name, years ignored, against
+  every row ever found, so a dismissed one never comes back. An empty answer
+  is asked once more: the agent is not steady (the same query gave 0 items,
+  then 4).
+- `migration_d228_opportunities.sql`: the `opportunities` table (kind, name,
+  organiser, dates, **deadline**, location, cost, link, summary, why,
+  open to a startup, status new / interested / applied / dismissed /
+  url_flagged, notes; RLS on, service role only), `opportunities` allowed in
+  `monitoring_sources` and `monitor_runs`, the 8 sources.
+- Back office → Monitoring → **🎟️ Opportunities** (`opportunities_view.py`):
+  Run now; "Closing soon" banner; Open / Dismissed / Past; the table sorted
+  by deadline (or the event's date), a row opens its details and notes, its
+  ⋮ menu sets the status. Sources and Run history list the new type.
+- `review_queue_email.py`: the daily owner email adds "Opportunities: N new
+  to look at" and lists each open one (new, link to check, interested)
+  closing within 14 days; then the subject ends "· N opportunities closing
+  soon".
+- Cron: Mondays 06:00 UTC, before the 07:00 monitors and the email.
+- **Queries, tested on dev:** the long ones listing many organisations came
+  back empty (EU Commission, Belgium); short concrete ones work. The EU
+  Commission query now finds the Apply AI Summit 2027, the AI Pact and Apply
+  AI webinars and the AI-BOOST AI Challenge Competition (deadline 25 Feb).
+- Checked: `test_monitor_opportunities.py`, `test_review_queue_email.py`;
+  migration applied on dev; two real runs on dev (2nd: 36 found, 10 new,
+  4 with a link to check, 0 errors); the tab rendered with dev data in a
+  local page (details, status change); the email's dry run. **Not checked
+  in the back office itself** (needs a login). The links flagged on dev
+  looked invented (e.g. "Code & Compliance 2027 — FOSDEM Edition"): treat
+  "Link to check" rows with doubt.
+- **Not deployed.** To deploy: the migration on production's database
+  (`docker exec -i supabase-db psql -U postgres -v ON_ERROR_STOP=1 -1 <
+  migration_d228_opportunities.sql`), then `NOTIFY pgrst, 'reload schema'`,
+  then `deploy/update.sh` (installs the cron line).
+
 ---
 
 *End of record. Append at sprint close.*

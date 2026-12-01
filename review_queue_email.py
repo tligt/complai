@@ -9,6 +9,10 @@ for review on the back office Monitoring page:
 check, also waiting on a decision), counted separately. Sent every run, a
 zero included, so a missing email means the monitors did not run.
 
+D-228: plus the opportunities (monitor_opportunities.py): how many are new,
+and each one closing within 14 days that is not yet applied for or
+dismissed, by name and date. In the subject only when something closes soon.
+
 Run by cron right after monitor_marketing.py (deploy/crontab).
 
     python review_queue_email.py            # send
@@ -31,20 +35,29 @@ def _n(count: int, word: str) -> str:
     return f"{count} {word}{'' if count == 1 else 's'}"
 
 
-def subject_for(reg: dict, mkt: dict) -> str:
+def subject_for(reg: dict, mkt: dict, soon: list[dict] | None = None) -> str:
     r, m = sum(reg.values()), sum(mkt.values())
+    n = len(soon or [])
+    tail = f" · {n} {'opportunity' if n == 1 else 'opportunities'} closing soon" if n else ""
     if not (r or m):
-        return "RECOSA: no monitoring updates to approve"
-    return f"RECOSA: {r} regulatory and {_n(m, 'marketing update')} to approve"
+        return "RECOSA: no monitoring updates to approve" + tail
+    return f"RECOSA: {r} regulatory and {_n(m, 'marketing update')} to approve" + tail
 
 
-def body_lines(reg: dict, mkt: dict) -> list[str]:
+def body_lines(reg: dict, mkt: dict, new_opps: int = 0,
+               soon: list[dict] | None = None) -> list[str]:
     def line(label, c):
         total = sum(c.values())
         flagged = c.get("url_flagged", 0)
         extra = f" (of which {flagged} with a link to check)" if flagged else ""
         return f"{label}: {total} to approve{extra}"
-    return [line("Regulatory updates", reg), line("Marketing updates", mkt)]
+    lines = [line("Regulatory updates", reg), line("Marketing updates", mkt),
+             f"Opportunities: {new_opps} new to look at"]
+    if soon:
+        import monitor_opportunities as O
+        lines.append("Closing soon:")
+        lines += [f"- {r['name']}: {O.last_day(r):%d %b}" for r in soon]
+    return lines
 
 
 # ── Reading and sending ────────────────────────────────────────────────────
@@ -57,6 +70,20 @@ def _counts(admin, table: str) -> dict:
     return out
 
 
+def _opportunities(admin) -> tuple[int, list[dict]]:
+    """(new ones, the open ones closing within 14 days). Never stops the email."""
+    try:
+        import monitor_opportunities as O
+        rows = (admin.table("opportunities")
+                .select("name, status, deadline, starts_on, ends_on")
+                .in_("status", list(O.OPEN_STATUSES)).execute().data) or []
+        new = sum(1 for r in rows if r.get("status") in ("new", "url_flagged"))
+        return new, O.closing_soon(rows, datetime.now(timezone.utc).date())
+    except Exception as e:
+        print(f"Opportunities not read: {e}")
+        return 0, []
+
+
 def main(dry_run: bool = False) -> int:
     from dotenv import load_dotenv
     load_dotenv()
@@ -66,8 +93,9 @@ def main(dry_run: bool = False) -> int:
     admin = D.get_supabase_admin()
     reg = _counts(admin, "regulatory_updates")
     mkt = _counts(admin, "marketing_updates")
-    subject = subject_for(reg, mkt)
-    lines = body_lines(reg, mkt)
+    new_opps, soon = _opportunities(admin)
+    subject = subject_for(reg, mkt, soon)
+    lines = body_lines(reg, mkt, new_opps, soon)
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     print(f"Review queue — {stamp}: {subject}")
     print("\n".join(lines))
