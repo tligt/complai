@@ -9684,6 +9684,13 @@ a month, then once a week).
   rightly (no webinar announced; the challenge closed). The Apply AI
   webinars page was left out: no years on its dates, and the model put
   past webinars in 2027.
+- **Deployed the same day** (e2bf716): the pages migration on production
+  (3 sources), `deploy/update.sh`, apps healthy, test passes on the server.
+  Third production run: 53 found, 10 new, 5 with a link to check, 0 errors;
+  the calendar gave 8 events and the screening kept "Product Cybersecurity:
+  Making CRA a Reality" (11 Dec). 27 opportunities on production (18 new,
+  9 with a link to check). The "EU Commission — AI events and summits"
+  search query came back empty a third time; the calendar page now covers it.
 
 ---
 
