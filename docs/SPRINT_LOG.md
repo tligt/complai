@@ -9783,6 +9783,29 @@ locally on dev (bare address, ?check=gdpr, new tab, answer–reload–answer),
 then **deployed** (update.sh, apps healthy); on production the bare address
 carried the test visit on with one landing; test row removed.
 
+### D-231 — Free checks: shorter time labels, and the real time measured, 2 Dec
+
+By the user: the times on the page after step 1 look high and may frighten
+visitors; their own runs take much less, even without knowing the topic.
+The 18 Nov test runs agree (GDPR finished about a minute apart).
+
+- **Labels:** GDPR and AI Act 1 minute (were 2), NIS2 2 minutes (was 3),
+  website 30 seconds — on the free check, in the result emails
+  (`funnel.CHECK_NAMES`) and on the app's free-check page, FR/NL too. A
+  typical plan now adds up to about 2½ minutes.
+- **Measured from now on:** `check_started` (tool) when a check's questions
+  are first shown; with that check's `quiz_completed` in the same visit,
+  the Acquisition page's "Time per check — measured" shows per check:
+  opened, finished, median and middle half (from 4 finished), over 30 min
+  left out. Correct the labels from it once real visitors have taken them.
+- `migration_d231_check_started.sql`.
+- Checked: i18n, locales, owner alerts and lifecycle view tests; locally on
+  dev (labels, check_started 16:03:50 → quiz_completed 16:04:12, the page
+  renders; test rows removed).
+- **Deployed 2 Dec** (8881498): migration on production first, then
+  `deploy/update.sh`; apps healthy; live, the labels show and opening the
+  GDPR check recorded check_started (test row removed).
+
 ---
 
 *End of record. Append at sprint close.*
