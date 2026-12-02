@@ -373,7 +373,87 @@ def _set_variant(qp) -> None:
     forced = (qp.get("ab") or "").strip().upper()
     ss.ab_forced = forced if forced in VARIANTS else None
     ss.variant = None if ss.direct else _variant_for(ss.visit, ss.ab_forced)
-    ss.scope_answered = []
+    # The step-1 questions already answered (D-230 follow-up): kept in the
+    # address, so a reload does not count them a second time.
+    ss.scope_answered = [q for q in (qp.get("a") or "").split(",") if q in SCOPE_QUESTIONS]
+
+
+SCOPE_QUESTIONS = ("size", "sector", "website", "ai")
+
+
+# D-230 follow-up: the visit id lives in the page's address (v=…). If a
+# reload ever comes back without it, the visit would restart with a new id
+# — and could switch A/B version. So the browser also keeps the address in
+# this tab's sessionStorage (no cookie; gone when the tab closes), and a load
+# without a step waits for it: the same tab carries on the same visit, as a
+# reload would. Reported once per page load; stale after two hours.
+_VISIT_JS = """
+export default function(component) {
+  const { setStateValue } = component;
+  const KEY = "recosa_check_visit";
+  const w = window;
+  if (!w.__recosaVisit) {
+    let prev = "";
+    try {
+      const o = JSON.parse(sessionStorage.getItem(KEY) || "null");
+      if (o && typeof o.q === "string" && Date.now() - o.t < 2 * 3600 * 1000) prev = o.q;
+    } catch (e) {}
+    w.__recosaVisit = { prev: prev, reported: false };
+    const save = () => {
+      try {
+        const q = location.search;
+        if (/[?&]v=[A-Za-z0-9_-]{8,32}/.test(q))
+          sessionStorage.setItem(KEY, JSON.stringify({ q: q, t: Date.now() }));
+      } catch (e) {}
+    };
+    setInterval(save, 1000);
+  }
+  if (!w.__recosaVisit.reported) {
+    w.__recosaVisit.reported = true;
+    setStateValue("prev", w.__recosaVisit.prev);
+  }
+}
+"""
+_visit_component = None
+
+
+def _visit_bridge() -> str | None:
+    """Mount the bridge (every run, once). The address this tab last held, as
+    the browser reported it: None until it has answered, "" when none."""
+    global _visit_component
+    import streamlit.components.v2 as components_v2
+
+    def mount():
+        return _visit_component(key="recosa_visit_bridge", data={},
+                                default={"prev": None}, on_prev_change=lambda: None)
+
+    if _visit_component is None:
+        _visit_component = components_v2.component("recosa_visit_bridge", js=_VISIT_JS)
+    try:
+        res = mount()
+    except ValueError:
+        # A new runtime in the same process starts with an empty registry.
+        _visit_component = components_v2.component("recosa_visit_bridge", js=_VISIT_JS)
+        res = mount()
+    except Exception as e:
+        print(f"Visit bridge failed: {e}")
+        return ""
+    prev = getattr(res, "prev", None)
+    return None if prev is None else str(prev)
+
+
+def _recover_lost_address(prev: str) -> None:
+    """A load with no step in the address, in a tab that held a visit: carry
+    that visit on. A link to a given check (?check=, ?tool=) still starts that
+    check, but keeps the visit id (and so its A/B version)."""
+    from urllib.parse import parse_qsl
+    old = dict(parse_qsl(prev.lstrip("?")))
+    qp = st.query_params
+    if qp.get("check") or qp.get("tool"):
+        if old.get("v"):
+            qp["v"] = old["v"]
+    elif old.get("step") and old.get("v"):
+        qp.from_dict(old)
 
 
 def _restore_from_url() -> bool:
@@ -436,6 +516,8 @@ def _save_to_url() -> None:
         d["v"] = ss.visit           # D-201: one visit across reloads, for the funnel counts
     if ss.get("ab_forced"):
         d["ab"] = ss.ab_forced      # D-230: a version forced by hand stays forced
+    if ss.step == "scope" and ss.get("scope_answered"):
+        d["a"] = ",".join(ss.scope_answered)   # counted once, even across a reload
     for key, tools in (("plan", ss.plan), ("done", ss.done), ("skip", ss.skipped)):
         if tools:
             d[key] = ",".join(TOOL_CODE[t] for t in tools)
@@ -479,8 +561,21 @@ def _start_from_link() -> None:
     _event("check_landing", check)
 
 
-if "step" not in ss and not _restore_from_url():
-    _start_from_link()
+_prev_address = _visit_bridge()
+if "step" not in ss:
+    if not st.query_params.get("step"):
+        if _prev_address is None and not ss.get("_visit_waited"):
+            # The browser has not answered yet: wait for it, once, before
+            # counting a landing. Its answer reruns the page; the rerun here
+            # is the fallback if it never does.
+            ss._visit_waited = True
+            import time
+            time.sleep(0.3)
+            st.rerun()
+        if _prev_address:
+            _recover_lost_address(_prev_address)
+    if not _restore_from_url():
+        _start_from_link()
 
 # D-180: Umami events queued by this run or the previous one.
 analytics.flush()
