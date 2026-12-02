@@ -9805,6 +9805,9 @@ The 18 Nov test runs agree (GDPR finished about a minute apart).
 - **Deployed 2 Dec** (8881498): migration on production first, then
   `deploy/update.sh`; apps healthy; live, the labels show and opening the
   GDPR check recorded check_started (test row removed).
+- **Same day, by the user:** "One at a time — each gives its own score,
+  and you can skip any." under "Your free checks" when more than one check
+  is listed (53504ac, deployed; seen live).
 
 ---
 
