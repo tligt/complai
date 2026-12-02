@@ -46,6 +46,17 @@ refs = [
 ]
 check("latest year, then latest deposit (the correction)", N.latest_reference(refs)["ReferenceNumber"] == "2025-2")
 check("guide's lower-case endDate read", N.year_end(refs[2]) == "2024-12-31")
+real = {"ReferenceNumber": "2026-00555879", "Address": {"Street": "Edingensesteenweg"},
+        "Rubrics": [{"Code": "9087", "Value": "4183.3", "Period": "N", "DataType": "met:am1"},
+                    {"Code": "70", "Value": "930096286.33", "Period": "N"},
+                    {"Code": "70", "Value": "1", "Period": "NM1"}]}
+check("real shape (Colruyt, Dec 2026)", N.rubrics(real) == {"9087": 4183.3, "70": 930096286.33})
+pdf_only = {"ReferenceNumber": "2026-9", "DepositDate": "2026-10-20", "ExerciseDates": {"endDate": "2026-03-31"},
+            "ModelType": "m120-f-p", "AccountingDataURL": None}
+with_data = {"ReferenceNumber": "2026-8", "DepositDate": "2026-10-12", "ExerciseDates": {"endDate": "2026-03-31"},
+             "ModelType": "m02-f", "AccountingDataURL": "https://ws.cbso.nbb.be/authentic/deposit/2026-8/accountingData"}
+check("PDF-only filing skipped", N.latest_reference([with_data, pdf_only])["ReferenceNumber"] == "2026-8")
+check("only PDF filings, none", N.latest_reference([pdf_only]) is None)
 check("no filings", N.latest_reference([]) is None)
 
 fig = N.figures_from(refs[2] | {"ModelType": "m02-f", "Currency": "EUR"}, flat)

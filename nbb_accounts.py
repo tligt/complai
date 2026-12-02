@@ -13,10 +13,15 @@ Rubric codes read (CBSO taxonomy, same in every model that has them):
   1003  average number of employees, total FTE (social balance sheet, full model)
   70    turnover (full model; optional in the abbreviated and micro models)
 
-The JSON's exact nesting is read loosely (any object holding a rubric code
-and a value), because it is confirmed only by the first real call — see
-test_nbb_accounts.py for the shapes accepted. Without NBB_CBSO_KEY every
-function returns None and the app shows nothing.
+Confirmed by the first real calls (2 Dec 2026, Colruyt 0400.378.485):
+  - the figures are {"Rubrics": [{"Code": "70", "Value": "930096286.33",
+    "Period": "N" | "NM1", ...}], ...}; only that list is read;
+  - ExerciseDates holds startDate/endDate in lower camel case;
+  - PDF-only filings (models ending in -p, e.g. consolidated accounts) have
+    AccountingDataURL null, and their accountingData answers 404, so the
+    newest filing *with* data is used;
+  - the gateway answers 403 to the default "python-requests" User-Agent.
+Without NBB_CBSO_KEY every function returns None and the app shows nothing.
 
 Limits: Belgium only; accounts lag 6–18 months behind; sole traders and most
 non-profits file none; non-standardised accounts exist only as PDF.
@@ -28,6 +33,7 @@ import uuid
 from datetime import datetime, timezone
 
 BASE_URL = "https://ws.cbso.nbb.be/authentic"
+USER_AGENT = "RECOSA/1.0"
 FTE_CODES = ("9087", "1003")
 TURNOVER_CODE = "70"
 # NIS2 size test (Commission Recommendation 2003/361, as NIS2 Art. 2 uses it).
@@ -71,6 +77,8 @@ def rubrics(data) -> dict[str, float]:
     value key (Value / value); with a period key, only the current year
     ('N', or none) counts."""
     out: dict[str, float] = {}
+    if isinstance(data, dict) and isinstance(data.get("Rubrics"), list):
+        data = data["Rubrics"]   # the confirmed shape; skips names, addresses
 
     def walk(x):
         if isinstance(x, dict):
@@ -99,9 +107,11 @@ def year_end(ref: dict) -> str | None:
 
 
 def latest_reference(refs: list[dict]) -> dict | None:
-    """The newest filing: latest financial year end, then latest deposit
-    (a correction filed later replaces the initial one)."""
-    usable = [r for r in refs or [] if r.get("ReferenceNumber")]
+    """The newest filing with figures: latest financial year end, then latest
+    deposit (a correction filed later replaces the initial one)."""
+    # AccountingDataURL null = a PDF-only filing with no figures to read.
+    usable = [r for r in refs or [] if r.get("ReferenceNumber")
+              and not ("AccountingDataURL" in r and not r["AccountingDataURL"])]
     if not usable:
         return None
     return max(usable, key=lambda r: (year_end(r) or "", r.get("DepositDate") or ""))
@@ -158,7 +168,9 @@ def _get(path: str, accept: str):
     import requests
     r = requests.get(f"{BASE_URL}{path}", timeout=20, headers={
         "NBB-CBSO-Subscription-Key": os.environ["NBB_CBSO_KEY"].strip(),
-        "X-Request-Id": str(uuid.uuid4()), "Accept": accept})
+        "X-Request-Id": str(uuid.uuid4()), "Accept": accept,
+        # The NBB's gateway answers 403 to requests' default "python-requests" agent.
+        "User-Agent": USER_AGENT})
     if r.status_code == 404:
         return None
     r.raise_for_status()
