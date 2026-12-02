@@ -123,13 +123,13 @@ CHECK_LABELS = {
     funnel.TOOL_WEBSITE: ("🌐", "Website check", "30 seconds",
                           "Your homepage and its privacy, cookie, terms and contact pages, "
                           "against GDPR, ePrivacy, accessibility and consumer rules."),
-    funnel.TOOL_GDPR:    ("🔐", "GDPR Quick Check", "2 minutes",
+    funnel.TOOL_GDPR:    ("🔐", "GDPR Quick Check", "1 minute",
                           "Ten questions on what GDPR asks behind the website — your data, "
                           "suppliers, rights requests, breaches, retention."),
-    funnel.TOOL_QUIZ:    ("🛡️", "NIS2 Quick Check", "3 minutes",
+    funnel.TOOL_QUIZ:    ("🛡️", "NIS2 Quick Check", "2 minutes",
                           "Thirteen questions on the security measures NIS2 expects, and "
                           "management's own duties."),
-    funnel.TOOL_AI:      ("🤖", "AI Act Quick Check", "2 minutes",
+    funnel.TOOL_AI:      ("🤖", "AI Act Quick Check", "1 minute",
                           "Nine questions on what the AI Act asks of companies that use "
                           "AI tools — training, transparency, banned and high-risk uses."),
 }
@@ -910,6 +910,13 @@ def _questions_step(tool: str, kind: dict, key: str, state_key: str) -> None:
             st.rerun()
         _nav(tool)
         return
+    # D-231: when the questions were first shown, so the back office can say
+    # how long a check really takes (to its quiz_completed). Once per check
+    # per page session; the back office takes the earliest per visit.
+    started = ss.setdefault("checks_started", [])
+    if not answers and tool not in started:
+        started.append(tool)
+        _event("check_started", tool)
     new = render_quiz_form(key, kind, previous=answers, submit_label="See my score")
     if new is not None:
         ss[state_key] = new

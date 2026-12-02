@@ -169,6 +169,62 @@ else:
 
 st.divider()
 
+# ── D-231: how long each check really takes ─────────────────────────────
+# From the first check_started to the first quiz_completed of the same
+# check in the same visit. Over 30 minutes counts as walked away, not timed.
+st.subheader("Time per check — measured")
+import funnel as _fn
+from statistics import median, quantiles
+
+
+def _ts(e):
+    return datetime.fromisoformat(e["created_at"].replace("Z", "+00:00"))
+
+
+_first: dict[tuple, dict] = {}
+for e in events:
+    if e["event"] in ("check_started", "quiz_completed") and e.get("visit") and e.get("tool"):
+        k = (e["event"], e["visit"], e["tool"])
+        if k not in _first or _ts(e) < _first[k]:
+            _first[k] = _ts(e)
+_dur: dict[str, list[float]] = {}
+_opened: Counter = Counter()
+for (ev, visit, tool), t0 in _first.items():
+    if ev != "check_started":
+        continue
+    _opened[tool] += 1
+    t1 = _first.get(("quiz_completed", visit, tool))
+    if t1 and timedelta(0) < t1 - t0 <= timedelta(minutes=30):
+        _dur.setdefault(tool, []).append((t1 - t0).total_seconds())
+
+
+def _mmss(sec: float) -> str:
+    return f"{int(sec // 60)}:{int(sec % 60):02d}"
+
+
+if not _opened:
+    st.caption("No check opened yet in this period (measured from 2 Dec 2026).")
+else:
+    _rows = []
+    for i, tool in enumerate((_fn.TOOL_GDPR, _fn.TOOL_AI, _fn.TOOL_QUIZ)):
+        d = sorted(_dur.get(tool, []))
+        mid = (f"{_mmss(quantiles(d, n=4)[0])} – {_mmss(quantiles(d, n=4)[2])}" if len(d) >= 4 else "—")
+        _rows.append({"id": str(i), "cells": {
+            "check": _fn.CHECK_NAMES[tool][0], "shown": _fn.CHECK_NAMES[tool][1],
+            "opened": _opened.get(tool, 0), "done": len(d),
+            "median": _mmss(median(d)) if d else "—", "mid": mid}})
+    tv.table(_rows, [{"key": "check", "label": "Check"}, {"key": "shown", "label": "Time shown"},
+                     {"key": "opened", "label": "Opened", "kind": "number"},
+                     {"key": "done", "label": "Finished", "kind": "number"},
+                     {"key": "median", "label": "Median (m:ss)"},
+                     {"key": "mid", "label": "Middle half (m:ss)"}],
+             key="acq_check_times", empty="No checks.")
+    st.caption("Per visit, from the questions first shown to the score. \"Middle half\" needs at "
+               "least 4 finished checks. Your own test runs count too — tag them with &src= and "
+               "check \"Recent events\" below.")
+
+st.divider()
+
 # ── Funnel events by stage and source ───────────────────────────────────
 st.subheader("Funnel events, by stage and source")
 st.caption("Each row is one (event, source, check/plan) combination and how many times it "

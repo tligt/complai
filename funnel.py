@@ -752,9 +752,9 @@ ALL_CHECKS = (TOOL_WEBSITE, TOOL_GDPR, TOOL_QUIZ, TOOL_AI)
 # Each check's name in the public app's links (?check=website|gdpr|nis2|ai).
 LINK_CODES = {TOOL_WEBSITE: "website", TOOL_GDPR: "gdpr", TOOL_QUIZ: "nis2", TOOL_AI: "ai"}
 CHECK_NAMES = {TOOL_WEBSITE: ("Website check", "30 seconds"),
-               TOOL_GDPR: ("GDPR Quick Check", "2 minutes"),
-               TOOL_QUIZ: ("NIS2 Quick Check", "3 minutes"),
-               TOOL_AI: ("AI Act Quick Check", "2 minutes")}
+               TOOL_GDPR: ("GDPR Quick Check", "1 minute"),
+               TOOL_QUIZ: ("NIS2 Quick Check", "2 minutes"),
+               TOOL_AI: ("AI Act Quick Check", "1 minute")}
 
 
 def has_check(pending: dict | None, tool: str) -> bool:

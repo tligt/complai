@@ -200,13 +200,13 @@ if not funnel.has_site(pending):
     with st.expander(tr("🌐 Website check — 30 seconds")):
         _add_site("app_site_more")
 if gdpr_answers is None:
-    with st.expander(tr("🔐 GDPR Quick Check — 2 minutes")):
+    with st.expander(tr("🔐 GDPR Quick Check — 1 minute")):
         _add_gdpr("app_gdpr_more")
 if answers is None:
-    with st.expander(tr("🛡️ NIS2 Quick Check — 3 minutes")):
+    with st.expander(tr("🛡️ NIS2 Quick Check — 2 minutes")):
         _add_quiz("app_quiz_more")
 if ai_answers is None:
-    with st.expander(tr("🤖 AI Act Quick Check — 2 minutes")):
+    with st.expander(tr("🤖 AI Act Quick Check — 1 minute")):
         _add_ai("app_ai_more")
 
 # The emailed copy (S49 part 2): sent once per check, to a confirmed account
