@@ -9808,6 +9808,21 @@ The 18 Nov test runs agree (GDPR finished about a minute apart).
 - **Same day, by the user:** "One at a time — each gives its own score,
   and you can skip any." under "Your free checks" when more than one check
   is listed (53504ac, deployed; seen live).
+- **Umami updated the same day** (by hand, cloud.umami.is, nothing in git):
+  - Funnel "Free check → trial" now check_landing → scope_answer →
+    scope_completed → results_viewed → signup → email_confirmed →
+    trial_started (was check_landing → quiz_completed → …).
+  - New funnel "Inside a check": check_started → quiz_completed →
+    results_viewed.
+  - New funnels "Page 1 A/B: version A (with sector)" and "… version B (no
+    sector)": check_landing filtered on variant = A / B, then scope_answer →
+    scope_completed → results_viewed. Only step 1 is filtered: a visitor
+    keeps one variant, so the later steps follow them.
+  - New goals: "Answered a first question" (scope_answer), "Page 1
+    finished" (scope_completed), "Check opened" (check_started), "Results
+    reached" (results_viewed).
+  - Umami only offers event properties it has already received; when this
+    was set up, results_viewed had not yet arrived with a variant.
 
 ---
 
