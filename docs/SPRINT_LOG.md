@@ -9726,6 +9726,49 @@ The NBB's CBSO technical guide (v0.94.00, Dec 2021) was read against
   live" steps are done; the heartbeat now refreshes Belgian companies'
   filed figures instead of skipping them.
 
+### D-230 — Free check: first page counted answer by answer, and an A/B test, 2 Dec
+
+By the user, after comparing Umami and the back office: 8/13 "free check
+started" and 0/13 "checklist done" (Umami Goals, last 24 hours).
+
+**Found (no change needed):**
+- Umami and `funnel_events` agree where both see the same thing (30 days:
+  quiz_completed 10/10, results_viewed 1/1); ours count more landings
+  (ad blockers, and pairs of visits seconds apart, not explained: a plain
+  load records one).
+- Since 23 Nov: 41 visits → 5 finished step 1 → 0 checklists → 1 result
+  and signup (possibly a test). All 10 quiz_completed are from 18 Nov,
+  within 40 minutes: tests. No real visitor has completed a checklist.
+- check.recosa.eu (Umami, 30 days): 44 visitors, mostly from LinkedIn,
+  43% in the LinkedIn app's own browser, 66% Belgium, about 1 min on the
+  page. The page shows in about 2 s; Umami's script (3.7 s that day) does
+  not hold it up.
+- The sector list only decides NIS2 (and whether its check is offered);
+  for a small company any listed sector gives the same "Possible" as
+  "Not sure".
+
+**Built:**
+- Step 1's questions are out of the form: the first answer to each
+  records `scope_answer` (tool = size / sector / website / ai), to
+  funnel_events and Umami (Umami gets it on the next click).
+- A/B test: version A (four questions, with the sector list) or B (three,
+  no sector: NIS2 "Depends on your sector", its check offered), 50/50 from
+  the visit id; `?ab=A|B` forces one. Every event of the visit carries it
+  (`funnel_events.variant`). By the user: run it now and drive traffic,
+  rather than wait for traffic first (~160 visits per version to see a
+  doubling of the finish rate).
+- Back office, Acquisition: "First page — answers, by version (A/B test)".
+- `migration_d230_scope_answers_variant.sql`.
+
+- Checked on dev (local check, both versions, "Change my answers" counts
+  nothing twice; the Acquisition page renders; test rows removed) and the
+  split over 10,000 random ids (5,094 / 4,906).
+- **Deployed 2 Dec** (c60514f): the migration on production first
+  (`docker exec -i supabase-db psql -U postgres -v ON_ERROR_STOP=1 -1`,
+  then reload schema), then `deploy/update.sh`; app, admin and quiz
+  healthy. A test visit on check.recosa.eu (`?ab=B&src=claude_test`)
+  recorded check_landing and scope_answer(size), both B; removed after.
+
 ---
 
 *End of record. Append at sprint close.*
