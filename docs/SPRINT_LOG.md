@@ -9769,6 +9769,20 @@ started" and 0/13 "checklist done" (Umami Goals, last 24 hours).
   healthy. A test visit on check.recosa.eu (`?ab=B&src=claude_test`)
   recorded check_landing and scope_answer(size), both B; removed after.
 
+**D-230 follow-up, same day — a visit survives a lost address.** The user
+tested: version A, F5, version B. Production showed the F5 came back with
+no visit id (a new landing, new id → new version); not reproduced on
+production or locally (reloads on step 1, after it, and after a server
+restart all kept the visit). Made robust anyway (144d945): the browser keeps
+the page's address in the tab's sessionStorage (no cookie, two hours at
+most); a load with no step waits for it (at most 0.3 s, once) and carries
+the same visit on — same id, same version, no second landing. A link to a
+given check keeps the visit id. The step-1 questions answered travel in the
+address (`a=`), so a reload no longer records an answer twice. Tested
+locally on dev (bare address, ?check=gdpr, new tab, answer–reload–answer),
+then **deployed** (update.sh, apps healthy); on production the bare address
+carried the test visit on with one landing; test row removed.
+
 ---
 
 *End of record. Append at sprint close.*
