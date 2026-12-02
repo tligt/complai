@@ -739,6 +739,9 @@ def _plan_step() -> None:
         render_rules(rules)
     # GDPR always applies, so the plan always holds at least its check (D-137).
     st.markdown("#### Your free checks")
+    if len(ss.plan) > 1:
+        # D-231: the times add up in the reader's head; say they need not.
+        st.caption("One at a time — each gives its own score, and you can skip any.")
     for tool in ss.plan:
         icon, name, time, what = CHECK_LABELS[tool]
         st.markdown(f"{icon} **{name}** · {time}  \n:gray[{what}]")
