@@ -41,10 +41,11 @@ check("empty value ignored", N.rubrics({"Rubrics": [{"Code": "70", "Value": ""}]
 refs = [
     {"ReferenceNumber": "2024-1", "DepositDate": "2024-07-10", "ExerciseDates": {"EndDate": "2023-12-31"}},
     {"ReferenceNumber": "2025-1", "DepositDate": "2025-07-01", "ExerciseDates": {"EndDate": "2024-12-31"}},
-    {"ReferenceNumber": "2025-2", "DepositDate": "2025-09-15", "ExerciseDates": {"EndDate": "2024-12-31"},
+    {"ReferenceNumber": "2025-2", "DepositDate": "2025-09-15", "ExerciseDates": {"startDate": "2024-01-01", "endDate": "2024-12-31"},
      "DepositType": "Correction"},
 ]
 check("latest year, then latest deposit (the correction)", N.latest_reference(refs)["ReferenceNumber"] == "2025-2")
+check("guide's lower-case endDate read", N.year_end(refs[2]) == "2024-12-31")
 check("no filings", N.latest_reference([]) is None)
 
 fig = N.figures_from(refs[2] | {"ModelType": "m02-f", "Currency": "EUR"}, flat)

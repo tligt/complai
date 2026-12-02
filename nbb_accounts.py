@@ -91,14 +91,20 @@ def rubrics(data) -> dict[str, float]:
     return out
 
 
+def year_end(ref: dict) -> str | None:
+    """The financial year's end. The technical guide's sample (v0.94, Dec 2021)
+    writes ExerciseDates.endDate in lower camel case; EndDate is read too."""
+    d = ref.get("ExerciseDates") or {}
+    return d.get("endDate") or d.get("EndDate")
+
+
 def latest_reference(refs: list[dict]) -> dict | None:
     """The newest filing: latest financial year end, then latest deposit
     (a correction filed later replaces the initial one)."""
     usable = [r for r in refs or [] if r.get("ReferenceNumber")]
     if not usable:
         return None
-    return max(usable, key=lambda r: (((r.get("ExerciseDates") or {}).get("EndDate") or ""),
-                                      r.get("DepositDate") or ""))
+    return max(usable, key=lambda r: (year_end(r) or "", r.get("DepositDate") or ""))
 
 
 def figures_from(ref: dict, data) -> dict:
@@ -108,7 +114,7 @@ def figures_from(ref: dict, data) -> dict:
     return {
         "source": "nbb",
         "reference": ref.get("ReferenceNumber"),
-        "year_end": (ref.get("ExerciseDates") or {}).get("EndDate"),
+        "year_end": year_end(ref),
         "filed_on": ref.get("DepositDate"),
         "model": ref.get("ModelType"),
         "fte": round(fte, 1) if fte is not None else None,
