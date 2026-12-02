@@ -133,6 +133,42 @@ st.caption("Counted per visitor from 23 Nov 2026 (D-201); earlier events have no
 
 st.divider()
 
+# ── D-230: the first page, question by question, per A/B version ─────────
+# Each visit sees version A (four questions, with the sector list) or B
+# (three, no sector), and the first answer to each question is recorded
+# (scope_answer). Visits from before 2 Dec 2026 have no version.
+st.subheader("First page — answers, by version (A/B test)")
+_ab: dict[str, dict[str, set]] = {}
+for e in events:
+    if e.get("variant") and e.get("visit"):
+        _ab.setdefault(e["variant"], {}).setdefault(e["visit"], set()).add(
+            f'answer:{e.get("tool")}' if e["event"] == "scope_answer" else e["event"])
+if not _ab:
+    st.caption("No visit with a version yet in this period (the test started on 2 Dec 2026).")
+else:
+    _steps = [("Opened", None), ("Answered: size", "answer:size"),
+              ("Answered: sector (A only)", "answer:sector"), ("Answered: website", "answer:website"),
+              ("Answered: AI tools", "answer:ai"), ("Finished page 1", "scope_completed"),
+              ("Reached results", "results_viewed"), ("Signed up", "signup")]
+    _rows = []
+    for i, (label, key) in enumerate(_steps):
+        cells = {"step": label}
+        for var in ("A", "B"):
+            visits = _ab.get(var, {})
+            n = len(visits) if key is None else sum(1 for v in visits.values() if key in v)
+            cells[var] = "—" if (key == "answer:sector" and var == "B") else f"{n} ({_pct(n, len(visits))})"
+        _rows.append({"id": str(i), "cells": cells})
+    tv.table(_rows, [{"key": "step", "label": "Step"},
+                     {"key": "A", "label": "A — with sector list"},
+                     {"key": "B", "label": "B — without"}],
+             key="acq_ab", empty="No visits.")
+    st.caption("Per visit; a percentage is of the visits that opened that version. A visit counts "
+               "for a question once it answered it, even if it later left. With few visits the "
+               "difference between A and B is mostly chance: about 160 visits per version are "
+               "needed to see a doubling of the finish rate reliably.")
+
+st.divider()
+
 # ── Funnel events by stage and source ───────────────────────────────────
 st.subheader("Funnel events, by stage and source")
 st.caption("Each row is one (event, source, check/plan) combination and how many times it "

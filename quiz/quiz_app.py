@@ -32,6 +32,8 @@ DEEP LINKS, for the website and campaigns (all optional, combinable):
   ?site=acme.be       the website field filled in
   ?src=homepage       where the visitor came from: on every funnel event, and
                       on the account as recosa_source
+  ?ab=A / ?ab=B       force a version of step 1 (D-230 A/B test; for checking
+                      by hand — visitors get one from their visit id)
 With no ?check the visit starts at step 1.
 
 THE PAGES (D-133, 3 Nov 2026). A check shows its questions, then its result
@@ -237,12 +239,13 @@ def _rpc(fn: str, params: dict):
 
 def _event(event: str, tool: str | None = None) -> None:
     params = {"p_event": event, "p_tool": tool, "p_source": st.session_state.get("src"),
-              "p_visit": st.session_state.get("visit")}
+              "p_visit": st.session_state.get("visit"), "p_variant": st.session_state.get("variant")}
     if st.session_state.get("utm"):
         params["p_utm"] = st.session_state.utm
     _rpc("record_funnel_event", params)
     # D-180: the same step, to Umami from the visitor's browser.
-    analytics.track(event, where="check", tool=tool, src=st.session_state.get("src"))
+    analytics.track(event, where="check", tool=tool, src=st.session_state.get("src"),
+                    variant=st.session_state.get("variant"))
 
 
 def _signup(email: str, password: str, pending: dict, marketing: bool) -> tuple[bool, str]:
@@ -352,6 +355,27 @@ def _visit_from(qp) -> str:
     return v if re.fullmatch(r"[A-Za-z0-9_-]{8,32}", v) else secrets.token_urlsafe(9)
 
 
+# D-230: an A/B test of step 1. A asks the four questions, with the sector
+# list; B asks three — no sector, so NIS2 reads "depends on your sector" and
+# its check is offered. Half the visits each, decided by the visit id, so a
+# reload keeps the version. A direct link to a check skips step 1: no version.
+VARIANTS = ("A", "B")
+
+
+def _variant_for(visit: str, forced: str | None = None) -> str:
+    import hashlib
+    if forced in VARIANTS:
+        return forced
+    return VARIANTS[hashlib.sha256(visit.encode()).digest()[0] % 2]
+
+
+def _set_variant(qp) -> None:
+    forced = (qp.get("ab") or "").strip().upper()
+    ss.ab_forced = forced if forced in VARIANTS else None
+    ss.variant = None if ss.direct else _variant_for(ss.visit, ss.ab_forced)
+    ss.scope_answered = []
+
+
 def _restore_from_url() -> bool:
     """A reload or a bookmark: the visit as the address holds it. Validated —
     the address is visitor-controlled. False if there is nothing to restore."""
@@ -367,6 +391,7 @@ def _restore_from_url() -> bool:
     ss.site_prefill = ""
     ss.plan, ss.done, ss.skipped = _tools(qp.get("plan")), _tools(qp.get("done")), _tools(qp.get("skip"))
     ss.direct = qp.get("direct") == "1"
+    _set_variant(qp)
     ss.editing = []
     scope = funnel.decode_scope(qp.get("scope"))
     if scope:
@@ -409,6 +434,8 @@ def _save_to_url() -> None:
         d["code"] = ss.invite       # D-200: the invitation, kept the same way
     if ss.get("visit"):
         d["v"] = ss.visit           # D-201: one visit across reloads, for the funnel counts
+    if ss.get("ab_forced"):
+        d["ab"] = ss.ab_forced      # D-230: a version forced by hand stays forced
     for key, tools in (("plan", ss.plan), ("done", ss.done), ("skip", ss.skipped)):
         if tools:
             d[key] = ",".join(TOOL_CODE[t] for t in tools)
@@ -448,6 +475,7 @@ def _start_from_link() -> None:
     ss.done, ss.skipped, ss.editing = [], [], []
     ss.step = check or "scope"
     ss.direct = bool(check)
+    _set_variant(qp)
     _event("check_landing", check)
 
 
@@ -524,7 +552,8 @@ def _header() -> None:
         unsafe_allow_html=True)
     titles = {
         "scope":   ("Which EU rules apply to your company?",
-                    "Four quick questions, then the free checks that matter for you."),
+                    ("Three" if ss.get("variant") == "B" else "Four")
+                    + " quick questions, then the free checks that matter for you."),
         "plan":    ("Here is what applies to you",
                     "A first indication from your answers — not legal advice."),
         funnel.TOOL_WEBSITE: ("Check your website",
@@ -558,7 +587,16 @@ def _header() -> None:
 
 
 def _scope_step() -> None:
+    """Step 1. D-230: the questions are not in a form, so each answer reaches
+    the server when it is given, and the first answer to each question is
+    counted (scope_answer, tool = the question) — the funnel shows where
+    visitors stop. Version B has no sector question (see VARIANTS)."""
     prev = ss.get("scope") or {}
+    with_sector = ss.get("variant") != "B"
+    answered = ss.setdefault("scope_answered", [])
+    if prev:
+        # Back from "Change my answers": the answers are already given.
+        answered.extend(k for k in prev if k not in answered)
 
     def _at(options, key):
         # The earlier answer pre-selected when the answers are changed.
@@ -566,24 +604,33 @@ def _scope_step() -> None:
 
     sizes, sectors = list(funnel.SIZES), list(funnel.SECTOR_OPTIONS)
     yes_no, yes_no_unsure = [funnel.YES, funnel.NO], [funnel.YES, funnel.NO, funnel.UNSURE]
-    with st.form("scope_form"):
-        size = st.radio("How big is your company?", sizes,
+    with st.container(border=True):
+        size = st.radio("How big is your company?", sizes, key="sc_size",
                         format_func=funnel.SIZES.get, index=_at(sizes, "size"))
-        sector = st.selectbox("What does it do?", sectors,
-                              format_func=funnel.SECTOR_OPTIONS.get, index=_at(sectors, "sector"),
-                              placeholder="Choose the closest — or None of these")
-        website = st.radio("Do you have a website?", yes_no,
+        sector = funnel.SECTOR_UNSURE
+        if with_sector:
+            sector = st.selectbox("What does it do?", sectors, key="sc_sector",
+                                  format_func=funnel.SECTOR_OPTIONS.get, index=_at(sectors, "sector"),
+                                  placeholder="Choose the closest — or None of these")
+        website = st.radio("Do you have a website?", yes_no, key="sc_website",
                            format_func={funnel.YES: "Yes", funnel.NO: "No"}.get,
                            index=_at(yes_no, "website"), horizontal=True)
-        ai = st.radio("Does anyone at your company use AI tools for work?", yes_no_unsure,
+        ai = st.radio("Does anyone at your company use AI tools for work?", yes_no_unsure, key="sc_ai",
                       format_func={funnel.YES: "Yes", funnel.NO: "No",
                                    funnel.UNSURE: "Not sure"}.get,
                       index=_at(yes_no_unsure, "ai"), horizontal=True)
-        go = st.form_submit_button("Show what applies to me", type="primary",
-                                   use_container_width=True)
+        given = {"size": size, "website": website, "ai": ai}
+        if with_sector:
+            given["sector"] = sector
+        for q, v in given.items():
+            if v is not None and q not in answered:
+                answered.append(q)
+                _event("scope_answer", q)
+        go = st.button("Show what applies to me", type="primary", use_container_width=True)
     if go:
         if None in (size, sector, website, ai):
-            st.warning("Answer the four questions to see what applies.")
+            st.warning(("Answer the four questions" if with_sector else "Answer the three questions")
+                       + " to see what applies.")
             return
         ss.scope = {"size": size, "sector": sector, "website": website, "ai": ai}
         ss.plan = funnel.checks_for(funnel.applicable_rules(ss.scope))
