@@ -9694,6 +9694,38 @@ a month, then once a week).
   so it is switched off (by the user, on production and dev; still listed
   under Sources, can be switched back on).
 
+### D-229 — S76 live: the NBB's Authentic Data service answers, 2 Dec
+
+The NBB's CBSO technical guide (v0.94.00, Dec 2021) was read against
+`nbb_accounts.py`, then the first real calls were made with the key
+(subscription "NBB CBSO Web Services – Authentic Data", active).
+
+**Found:**
+- the guide writes `ExerciseDates.startDate`/`endDate` in lower camel case;
+  the code read `EndDate`, so the year end was always empty and the newest
+  filing was chosen by deposit date alone. Both casings are read (4aaa1f0);
+- the gateway (Azure Application Gateway) answers **403** to requests'
+  default `python-requests` User-Agent, before any key check; the same call
+  from PowerShell worked. Calls now send `User-Agent: RECOSA/1.0`;
+- PDF-only filings (models ending in `-p`: the NBB's own `m211-f-p`,
+  Colruyt's consolidated `m120-f-p`) have `AccountingDataURL: null` and
+  their `accountingData` answers 404 "pdf model has no published json
+  xbrl". The newest filing *with* data is now used; a company with only
+  PDF filings shows no filed size;
+- the figures' JSON is `{"Rubrics": [{"Code", "Value", "Period": "N" |
+  "NM1", "DataType", ...}], "Administrators", "Shareholders", ...}`; only
+  the `Rubrics` list is read now. The rubric codes held: `9087`, `1003`, `70`.
+
+- Checked: `test_nbb_accounts.py` (real shape, PDF-only skip, `endDate`);
+  live on Colruyt (0400.378.485): year to 31 Mar 2026, 4,183.3 FTE,
+  €930 M turnover, model `m02-f`.
+- **Deployed 2 Dec** (cb0225f): `NBB_CBSO_KEY` added to the server's
+  `deploy/.env` (backup `deploy/.env.bak-nbb`), then `deploy/update.sh`;
+  app, admin and quiz healthy; the test passes on the server and the same
+  Colruyt lookup returns the same figures from production. The S76 "To go
+  live" steps are done; the heartbeat now refreshes Belgian companies'
+  filed figures instead of skipping them.
+
 ---
 
 *End of record. Append at sprint close.*
