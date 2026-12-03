@@ -9935,6 +9935,20 @@ rows were deleted from the database, not from Umami), signup 2/1.
   confirmed, so the Acquisition page's "Signups" said 3 for 2 accounts.
   Now `reports_sent`; `migration_d234_reports_sent.sql` adds the name to
   record_funnel_event and renames the rows already recorded.
+- **Deployed 3 Dec** (45257fc): migration first (1 row renamed; signup 2,
+  reports_sent 1), schema reloaded, then `deploy/update.sh`; apps healthy.
+
+**Who gets the alerts** (by the user: "I seem to be the only one getting
+them"). Correct, and not because of the country rule: `alert_matches`
+already sends an EU-wide item to every country (a regulation in common is
+still required). Alerts are per company (`clients`), and the only company
+is the user's own (BE; GDPR, NIS2, EU AI Act: 15 alerts, 6 emailed). The
+one other person, kompas-it.be, signed up from the free website check on
+24 Nov, confirmed, signed in once that minute, and has no account, no
+company and no workspace: no alert was ever created for them. Marketing
+items are never emailed; regulatory ones only when "send email" is ticked
+at approval. Also seen: the user's own account shows status "expired"
+(trial ended 26 Nov).
 
 ---
 
