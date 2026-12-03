@@ -9964,6 +9964,28 @@ had ever been sent (the only other account is the admin's, left out).
   The job's own timestamps are UTC; the Streamlit warnings around them in
   the log are local time, an hour ahead.
 
+### D-235 — Umami no longer receives the free check's answers, 3 Dec
+
+Found while answering a Search Console notice ("Alternate page with proper
+canonical tag": one page, https://www.recosa.eu/?ref=speartip.eu — another
+site's tagged link to the homepage, whose canonical is right; nothing to
+fix). Umami's list of page addresses showed the free check's state: e.g.
+`step=gdpr&v=e5JgSZZ8HB8J&…&scope=small.ict_services.yes.yes&site=kompas-it.be&ws=54.Amber.8.7.6`,
+and `g=`/`q=` answers — the visitor's website, size, sector, answers, score
+and visit id, against analytics.py's rule. Invitation codes (with testers'
+names) too; the app's ?stop_emails= token would have been.
+
+- `deploy/streamlit_umami.py` replaces the Dockerfile's inline tag
+  (D-175): the tag now names `recosaUmamiClean` in `data-before-send`
+  (Umami calls it with every payload; checked in the live tracker), which
+  keeps only src, ref, check, step, signup, login and utm_* in the page
+  address and the referrer, and drops the #fragment. Same domains.
+- Checked: the function in a browser on real addresses from Umami (7
+  cases, error payloads untouched); `test_streamlit_umami.py`.
+- **Left to the user:** the addresses Umami already holds are not changed
+  by this; deleting them is only possible in Umami (reset the website's
+  data, or leave them).
+
 ---
 
 *End of record. Append at sprint close.*
