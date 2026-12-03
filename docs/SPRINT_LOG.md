@@ -9850,8 +9850,10 @@ By the user, two strange marketing items in the admin queue:
 - `test_url_validation.py` (no network); opportunities monitor test passes.
 - Note: the Supabase cloud project (mkdneyfskolgaeqvgudd) has no item after
   10 Nov; production is the self-hosted database behind api.recosa.eu.
-- **Not deployed:** needs `deploy/update.sh` on the server; the two items
-  above are for the user to fix in the admin page.
+- **Deployed 3 Dec** (1c62e38): `deploy/update.sh`; app, admin and quiz
+  healthy; in the running image the Politico homepage returns
+  `homepage_not_article`. The two items above are for the user to fix in
+  the admin page.
 
 ---
 
