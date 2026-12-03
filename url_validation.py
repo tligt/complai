@@ -1,4 +1,31 @@
+import re
+from urllib.parse import urlsplit
+
 import requests
+
+# A site's front page instead of an article (D-232, 3 Dec 2026): the news
+# search is told to leave the link empty rather than use a homepage, and
+# still returned https://www.politico.eu/ for a real story. A homepage loads
+# fine, so the reachability check below passed it. Flagged here instead:
+# no path, or only a language segment (/en, /fr-be) or an index page.
+# A query string is left alone — some sites address articles as /?p=123.
+_LANG_SEGMENT = re.compile(r"^[a-z]{2}([-_][a-z]{2})?$", re.IGNORECASE)
+_INDEX_SEGMENTS = {"home", "index", "index.html", "index.htm", "index.php", "default.aspx"}
+
+
+def is_homepage_url(url: str) -> bool:
+    """True when the URL points at a site's front page, not a specific page."""
+    parts = urlsplit(url)
+    if parts.query:
+        return False
+    segments = [s for s in parts.path.split("/") if s]
+    if not segments:
+        return True
+    return len(segments) == 1 and (
+        _LANG_SEGMENT.match(segments[0]) is not None
+        or segments[0].lower() in _INDEX_SEGMENTS
+    )
+
 
 # Domains known to return 200 OK while being unreadable/paywalled/syndication-only,
 # or where the search agent has been observed falling back to the domain
@@ -25,6 +52,9 @@ def check_url_reachable(url: str, timeout: int = 8) -> dict:
     """
     if not url or not url.startswith(("http://", "https://")):
         return {"ok": False, "status": None, "reason": "missing_or_invalid_url"}
+
+    if is_homepage_url(url):
+        return {"ok": False, "status": None, "reason": "homepage_not_article"}
 
     for domain in KNOWN_UNRELIABLE_DOMAINS:
         if domain in url:

@@ -9824,6 +9824,35 @@ The 18 Nov test runs agree (GDPR finished about a minute apart).
   - Umami only offers event properties it has already received; when this
     was set up, results_viewed had not yet arrived with a variant.
 
+### D-232 — Monitors: a homepage link is flagged, not passed, 3 Dec
+
+By the user, two strange marketing items in the admin queue:
+
+- "NIS2 directive: EU urges member states to accelerate SME compliance —
+  Cybersecurity SME", linked to a Politico article that gives 404 (flagged
+  http_404). No such article or Commission statement could be found; the
+  link is the headline turned into an address. Advice: reject.
+- "EU ban on sexualised AI deepfakes kicks in — NOYB", linked to
+  https://www.politico.eu/ and approved. The story is real (the AI Act ban
+  agreed in May, applying 2 Dec), the link is the site's front page. The
+  news search is told to leave the link empty rather than use a homepage;
+  it did not, and the link check only tests that the page loads. Advice:
+  replace the link with the Euronews article (19 May) or clear it.
+- Source names like "Cybersecurity SME" and "NOYB" are the names of
+  `search` sources (Mistral news search with a query), not the publisher:
+  any outlet can appear under them.
+
+- **Change:** `url_validation.is_homepage_url` — no path, or only a
+  language segment (/en, /fr-be) or an index page, and no query string →
+  `homepage_not_article`, flagged before any request. Shared by the
+  regulatory, marketing and opportunities monitors; a flagged item still
+  reaches the queue.
+- `test_url_validation.py` (no network); opportunities monitor test passes.
+- Note: the Supabase cloud project (mkdneyfskolgaeqvgudd) has no item after
+  10 Nov; production is the self-hosted database behind api.recosa.eu.
+- **Not deployed:** needs `deploy/update.sh` on the server; the two items
+  above are for the user to fix in the admin page.
+
 ---
 
 *End of record. Append at sprint close.*
