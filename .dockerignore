@@ -15,5 +15,7 @@ scope
 deploy
 # D-219: run at build to put RECOSA's title and preview tags in index.html.
 !deploy/streamlit_head.py
+# D-235: run at build to put the Umami tag, with its address cleaning, in it.
+!deploy/streamlit_umami.py
 *.zip
 *.sql
