@@ -9985,6 +9985,14 @@ names) too; the app's ?stop_emails= token would have been.
 - **Left to the user:** the addresses Umami already holds are not changed
   by this; deleting them is only possible in Umami (reset the website's
   data, or leave them).
+- **Deployed 3 Dec** (62db353; the first build failed: `.dockerignore`
+  keeps deploy/ out but for named files, so streamlit_umami.py is now
+  named there too; the running apps were untouched). Apps healthy. Live
+  on check.recosa.eu with
+  `?src=claude_test&step=scope&site=leak-test.example&scope=…&g=…&v=TESTLEAK1234&code=…`:
+  the page view and a test event (`claude_test_probe`, left in Umami) were
+  sent with `url` …/?step=scope&src=claude_test and the referrer cleaned
+  the same way. No funnel row to remove.
 
 ---
 
