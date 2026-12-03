@@ -9883,6 +9883,10 @@ its own items, by title; the two headlines share almost no words.
   call on 3 finds against production's 61 items: the deepfake find matched
   the AI Office item, the French blood bank and German NIS2 finds matched
   nothing. About 1,900 more input tokens per analysed find.
+- **Deployed 3 Dec** (9a90b80): the migration on production first, schema
+  reloaded, then `deploy/update.sh`; app, admin and quiz healthy;
+  covered_by readable through the app's client. Items found before this
+  are not back-filled.
 
 ---
 
