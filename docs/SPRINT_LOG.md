@@ -9950,6 +9950,20 @@ items are never emailed; regulatory ones only when "send email" is ticked
 at approval. Also seen: the user's own account shows status "expired"
 (trial ended 26 Nov).
 
+**Onboarding emails** (by the user: did kompas-it.be get them?). No: the
+lifecycle job works per account, and they had none — signed up 24 Nov, the
+day before D-211 started the trial at sign-up; D-211's safety net waits
+for a second login that never came. Their only email was the website
+check report (24 Nov). `lifecycle_emails` was empty: no onboarding email
+had ever been sent (the only other account is the admin's, left out).
+- **By the user's go-ahead, 3 Dec:** their account opened and the trial
+  started as D-211 would have, counted from sign-up (24 Nov 22:53 → 8 Dec
+  22:53, Professional), recorded as by the admin. The job's dry run: day 8,
+  onboarding/welcome ("runs for 14 days, until 8 December"), left to the
+  hourly run: **sent 12:17 UTC** (the first lifecycle email ever recorded).
+  The job's own timestamps are UTC; the Streamlit warnings around them in
+  the log are local time, an hour ahead.
+
 ---
 
 *End of record. Append at sprint close.*
