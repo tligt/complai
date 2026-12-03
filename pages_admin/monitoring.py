@@ -859,8 +859,21 @@ with tab_mkt:
     if not mkt_updates:
         st.info("No marketing updates found.")
     else:
+        # D-233: the regulatory items these finds repeat (set by the monitor).
+        _cov_ids = sorted({u["covered_by"] for u in mkt_updates if u.get("covered_by")})
+        _cov_rows = {}
+        if _cov_ids:
+            try:
+                _cov_rows = {r["id"]: r for r in get_supabase_admin().table("regulatory_updates")
+                             .select("id, title, source, status, published_to_pulse")
+                             .in_("id", _cov_ids).execute().data or []}
+            except Exception:
+                _cov_rows = {}
+        mkt_covered = {u["id"]: _cov_rows[u["covered_by"]] for u in mkt_updates
+                       if u.get("covered_by") in _cov_rows}
+
         _msel = MQ.queue(mkt_updates, key="mkt", found_field="created_at",
-                         reject=reject_marketing_update, category=True)
+                         reject=reject_marketing_update, category=True, covered=mkt_covered)
 
         @st.dialog("Review a marketing item", width="large")
         def _review_mkt(u):
@@ -877,6 +890,15 @@ with tab_mkt:
                     st.markdown(f"**Summary:** {u.get('summary', '—')}")
                     if u.get("relevance_reason"):
                         st.caption(f"💡 Relevance: {u['relevance_reason']}")
+                    _cov = mkt_covered.get(u["id"])
+                    if _cov:
+                        _cov_state = {"approved": "approved", "pending": "pending",
+                                      "url_flagged": "pending, link flagged"}.get(_cov.get("status"), _cov.get("status") or "")
+                        if _cov.get("published_to_pulse"):
+                            _cov_state += ", on the Compliance Pulse"
+                        st.warning(f"📋 Already in the regulatory feed: **{_cov.get('title') or ''}** "
+                                   f"— {_cov.get('source') or ''} ({_cov_state}). Publishing this to "
+                                   "the Pulse would show the story twice; it can still be used for LinkedIn.")
                     lang = u.get("language", "en")
                     st.caption(f"Language: {lang}")
                     if u.get("status") == "url_flagged":

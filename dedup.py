@@ -45,6 +45,25 @@ def same_item(a: str | None, b: str | None) -> bool:
     return len(sa & sb) / len(sa | sb) >= SAME_THRESHOLD
 
 
+def covering_regulatory(title: str | None, pick, regulatory: list[dict]) -> dict | None:
+    """The regulatory item that already covers a marketing find, or None (D-233).
+
+    The same story reaches both feeds under different headlines ("EU ban on
+    sexualised AI deepfakes kicks in" / "EU ban on AI 'nudification' apps
+    starts to apply", 3 Dec), so a title match alone misses it. `pick` is
+    the analysis model's answer: the 1-based number of the item in
+    `regulatory` it judged to be the same story, or anything else for none.
+    A near-identical title counts too, whatever the model said.
+    """
+    try:
+        n = 0 if isinstance(pick, bool) else int(pick)
+    except (TypeError, ValueError):
+        n = 0
+    if 1 <= n <= len(regulatory):
+        return regulatory[n - 1]
+    return next((r for r in regulatory if same_item(title, r.get("title"))), None)
+
+
 def mark_duplicates(rows: list[dict], *, title: str = "title", source: str = "source",
                     order: str = "detected_at") -> dict[str, str]:
     """{id of a duplicate: id of the item it repeats}, the oldest of a group

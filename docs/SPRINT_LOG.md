@@ -9854,6 +9854,35 @@ By the user, two strange marketing items in the admin queue:
   healthy; in the running image the Politico homepage returns
   `homepage_not_article`. The two items above are for the user to fix in
   the admin page.
+- **Same day, by the user's go-ahead, on production:** the NIS2 item
+  rejected; the deepfake item's link set to the Commission's 2 Dec
+  announcement (Euronews of 19 May first, too old); then, being the same
+  story as the regulatory item "EU ban on AI 'nudification' apps starts to
+  apply" (EU AI Office, on the Pulse), taken off the Pulse
+  (published_to_pulse false, still approved).
+
+### D-233 — Marketing monitor: a story already in the regulatory feed is flagged, 3 Dec
+
+By the user, after D-232's deepfake item: the same news was on the Pulse
+twice, once per feed. The marketing monitor only looked for repeats among
+its own items, by title; the two headlines share almost no words.
+
+- **Monitor:** each run loads the regulatory items of the last 21 days (not
+  rejected, at most 150; 61 on 3 Dec) and lists them, numbered, in the
+  analysis prompt; the model answers `covered_by` with the number of the
+  item reporting the same news ("same topic is not enough"). A
+  near-identical title counts too (`dedup.covering_regulatory`). The find
+  is saved with `marketing_updates.covered_by` = that item, still for
+  review: it can still serve LinkedIn.
+- **Back office:** the queue's Repeats column shows "📋 Regulatory: …" and
+  the Repeats bulk reject includes them; the review pop-up warns "Already
+  in the regulatory feed: … (approved, on the Compliance Pulse)".
+- `migration_d233_marketing_covered_by.sql` (uuid, references
+  regulatory_updates, on delete set null).
+- Checked: `test_marketing_covered.py` (Mistral stubbed); the real Mistral
+  call on 3 finds against production's 61 items: the deepfake find matched
+  the AI Office item, the French blood bank and German NIS2 finds matched
+  nothing. About 1,900 more input tokens per analysed find.
 
 ---
 

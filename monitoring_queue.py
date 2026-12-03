@@ -39,9 +39,12 @@ def _dt(v) -> datetime | None:
 
 
 def queue(items: list[dict], *, key: str, found_field: str, reject,
-          category: bool = False) -> dict | None:
+          category: bool = False, covered: dict[str, dict] | None = None) -> dict | None:
     """Draw the bulk actions and the table; return the item to review below
-    (the one clicked on this run), or None: the page opens it in a pop-up. `reject(id) -> bool` rejects one item."""
+    (the one clicked on this run), or None: the page opens it in a pop-up. `reject(id) -> bool` rejects one item.
+    `covered`: {item id: the regulatory item that already reports it} (D-233,
+    marketing only); shown with the repeats and rejected with them."""
+    covered = covered or {}
     dups = mark_duplicates(items, order=found_field)
     by_id = {u["id"]: u for u in items}
     open_items = [u for u in items if u.get("status") in OPEN_STATUSES]
@@ -55,11 +58,12 @@ def queue(items: list[dict], *, key: str, found_field: str, reject,
                          f"{'s' if len(open_items) != 1 else ''} to review here", expanded=False):
             st.caption("Rejecting only. Approving stays one by one: it can email clients, "
                        "publish to the Compliance Pulse and add the item to the knowledge base.")
-            open_dups = [i for i in dups if by_id[i].get("status") in OPEN_STATUSES]
+            open_dups = [i for i in {**dups, **covered} if by_id[i].get("status") in OPEN_STATUSES]
             c1, c2 = st.columns(2)
             with c1:
                 st.markdown(f"**Repeats ({len(open_dups)})**")
-                st.caption("The same item from the same source, reworded. The oldest is kept.")
+                st.caption("The same item from the same source, reworded. The oldest is kept."
+                           + (" Also the stories already in the regulatory feed." if covered else ""))
                 if st.button(f"Reject the {len(open_dups)} repeat{'s' if len(open_dups) != 1 else ''}",
                              key=f"mq_dups_{key}", disabled=not open_dups):
                     _reject_all(open_dups, reject, key, "repeat")
@@ -96,7 +100,9 @@ def queue(items: list[dict], *, key: str, found_field: str, reject,
             "title": ((u.get("alert_ref") + " · ") if u.get("alert_ref") else "") + (u.get("title") or "Untitled"),
             "source": u.get("source"),
             "pub": _dt(u.get("published_at")), "found": _dt(u.get(found_field)),
-            "dup": "↩ " + (by_id[dups[u["id"]]].get("title") or "")[:40] if u["id"] in dups else None,
+            "dup": ("↩ " + (by_id[dups[u["id"]]].get("title") or "")[:40] if u["id"] in dups
+                    else "📋 Regulatory: " + (covered[u["id"]].get("title") or "")[:40]
+                    if u["id"] in covered else None),
         }, "actions": [
             {"id": "open", "label": "Review", "icon": "📂"},
             {"id": "reject", "label": "Reject", "icon": "❌", "danger": True,

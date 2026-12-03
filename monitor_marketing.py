@@ -32,7 +32,7 @@ from database import (
     complete_monitor_run,
 )
 from url_validation import validate_items_urls
-from dedup import same_item
+from dedup import covering_regulatory, same_item
 
 SYSTEM_USER_ID = "00000000-0000-0000-0000-000000000000"
 MISTRAL_API_BASE = "https://api.mistral.ai/v1"
@@ -249,11 +249,22 @@ def _normalise_items(raw: list) -> list[dict]:
 
 # ── Mistral relevance + summary ───────────────────────────────
 
+def _regulatory_list(regulatory: list[dict]) -> str:
+    """The recent regulatory items, numbered from 1, for the analysis prompt."""
+    return "\n".join(f"{i}. {r.get('title') or ''} [{r.get('source') or ''}]"
+                     for i, r in enumerate(regulatory, 1))
+
+
 def analyse_for_marketing(
     items: list[dict],
     source_config: dict,
     api_key: str,
+    regulatory: list[dict] | None = None,
 ) -> tuple[list[dict], int, int]:
+    """`regulatory`: recent regulatory items (id, title, source). A find that
+    is the same story as one of them is saved with covered_by set (D-233),
+    still for review, so it is not published to the Pulse a second time."""
+    regulatory = regulatory or []
     if not items or not api_key:
         return [], 0, 0
 
@@ -275,7 +286,8 @@ def analyse_for_marketing(
             '  "summary": "2-3 sentence summary for EU compliance professionals",\n'
             '  "severity": "info|important|urgent",\n'
             '  "content_angle": "enforcement|policy|guidance|market|tech|other",\n'
-            '  "language": "en|fr|nl"\n'
+            '  "language": "en|fr|nl",\n'
+            '  "covered_by": null\n'
             "}\n\n"
             "relevant: true if useful for understanding the EU compliance landscape, "
             "competitor intelligence, or LinkedIn content for SME compliance officers.\n"
@@ -284,7 +296,12 @@ def analyse_for_marketing(
             "were given (not the language of your summary, which should always be "
             "written in English regardless). Use 'fr' for French, 'nl' for Dutch/Flemish, "
             "'de' for German, 'es' for Spanish, 'en' for English. If genuinely unclear, "
-            "default to 'en'."
+            "default to 'en'.\n\n"
+            "covered_by: RECOSA's regulatory feed already publishes official news. "
+            "If the article reports the same event or decision as one of the numbered "
+            "REGULATORY ITEMS you are given (even under a different headline or from "
+            "another outlet), give that item's number; otherwise null. Same topic is "
+            "not enough: it must be the same news."
         )
 
         user_prompt = (
@@ -292,7 +309,8 @@ def analyse_for_marketing(
             f"QUERY: {source_config.get('query', '')}\n"
             f"TITLE: {title}\n"
             f"CONTENT: {desc}\n\n"
-            f"Is this relevant for RECOSA?"
+            + (f"REGULATORY ITEMS:\n{_regulatory_list(regulatory)}\n\n" if regulatory else "")
+            + "Is this relevant for RECOSA?"
         )
 
         try:
@@ -334,7 +352,9 @@ def analyse_for_marketing(
             if lang not in ("en", "fr", "nl", "de", "es"):
                 lang = "en"
 
+            covering = covering_regulatory(title, analysis.get("covered_by"), regulatory)
             results.append({
+                "covered_by":       covering["id"] if covering else None,
                 "source":           source_config["name"],
                 "category":         source_config.get("category", ""),
                 "title":            title,
@@ -415,6 +435,18 @@ def run_marketing_monitoring(triggered_by: str = "cron") -> dict:
     except Exception as e:
         print(f"  Could not load recent marketing titles: {e}")
 
+    # D-233: recent regulatory items, so a story already in that feed is
+    # flagged (covered_by) rather than published to the Pulse twice.
+    regulatory: list[dict] = []
+    try:
+        _since = (datetime.now(timezone.utc) - _td(days=21)).isoformat()
+        regulatory = (_adm().table("regulatory_updates").select("id, title, source")
+                      .gte("detected_at", _since).neq("status", "rejected")
+                      .order("detected_at", desc=True).limit(150).execute().data or [])
+        print(f"Compared with {len(regulatory)} recent regulatory items.")
+    except Exception as e:
+        print(f"  Could not load recent regulatory items: {e}")
+
     total_fetched = total_saved = total_skipped = total_errors = 0
     total_flagged = 0
     total_in = total_out = 0
@@ -457,7 +489,7 @@ def run_marketing_monitoring(triggered_by: str = "cron") -> dict:
                 source_stats.append(stat)
                 continue
 
-            enriched, inp, out = analyse_for_marketing(raw_items, source, api_key)
+            enriched, inp, out = analyse_for_marketing(raw_items, source, api_key, regulatory)
             total_in  += inp
             total_out += out
             print(f"  {len(enriched)} relevant after analysis")
@@ -478,7 +510,8 @@ def run_marketing_monitoring(triggered_by: str = "cron") -> dict:
                 result = save_marketing_update(item)
                 if result:
                     total_saved += 1; stat["saved"] += 1
-                    print(f"  ✅ {item['title'][:60]}")
+                    print(f"  ✅ {item['title'][:60]}"
+                          + ("  (already in the regulatory feed)" if item.get("covered_by") else ""))
                 else:
                     total_skipped += 1; stat["skipped"] += 1
                     print(f"  ⤷ Duplicate: {item['title'][:60]}")
