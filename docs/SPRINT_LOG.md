@@ -9885,8 +9885,17 @@ its own items, by title; the two headlines share almost no words.
   nothing. About 1,900 more input tokens per analysed find.
 - **Deployed 3 Dec** (9a90b80): the migration on production first, schema
   reloaded, then `deploy/update.sh`; app, admin and quiz healthy;
-  covered_by readable through the app's client. Items found before this
-  are not back-filled.
+  covered_by readable through the app's client.
+- **Back-filled the same day** (`backfill_d233_covered_by.py`, dry run
+  then `--write`, in the admin container): 37 marketing items not
+  rejected, each against the regulatory items found within 21 days either
+  side. 3 marked, the same 3 on both runs:
+  - "Italy fines Meta $887 million…" (GDPR Enforcement) = "Italian DPA
+    fines Meta EUR 805 million…" (EDPB); both on the Pulse.
+  - "CNIL's 38 Simplified Sanctions…" (Data Protection News) = "La CNIL a
+    prononcé 38 nouvelles sanctions…" (CNIL); both on the Pulse.
+  - "EU ban on sexualised AI deepfakes kicks in" (NOYB) = the AI Office
+    item; already off the Pulse.
 
 ---
 
