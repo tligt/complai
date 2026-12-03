@@ -275,7 +275,8 @@ def deliver(user) -> str:
             }).execute()
         except Exception as e:
             print(f"lead record failed: {e}")
-        record_funnel_event("signup", tool, "confirmed")
+        # D-234: was "signup", which counted the person a second time.
+        record_funnel_event("reports_sent", tool, "confirmed")
     if sent:
         return "sent"
     if failed:

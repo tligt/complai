@@ -9896,6 +9896,45 @@ its own items, by title; the two headlines share almost no words.
     prononcé 38 nouvelles sanctions…" (CNIL); both on the Pulse.
   - "EU ban on sexualised AI deepfakes kicks in" (NOYB) = the AI Office
     item; already off the Pulse.
+- By the user: leave the Meta and CNIL marketing copies on the Pulse
+  (LinkedIn posts may link to them).
+
+### D-234 — Pulse and analytics check; one signup counted twice, 3 Dec
+
+By the user: does the Compliance Pulse still make sense, and do Umami and
+the back office's analytics agree?
+
+**Pulse** (89 items, 65 regulatory, 24 marketing; the page shows them all):
+no empty title or summary, no repeat. Fixed on production (link only):
+- "EU telecoms bosses oppose ban on Chinese equipment suppliers": the link
+  was an AFP code (`news-afp-20260915-5e6feb42`) → Euronews, 15 Sep.
+- "France's Mistral AI ranks last…": afp.com/en → the Future of Life
+  Institute's AI Safety Index, Summer 2026 (the report itself).
+- "Interdire les réseaux sociaux aux moins de 15 ans…": afp.com/fr →
+  Public Sénat, 22 Jul ("une loi impossible à appliquer ?").
+- "Amendes RGPD 2026…": rgpdkit.fr answers 402, "deployment paused" (the
+  site is down, not a paywall) → link removed.
+Left for the user, on the Framer side:
+- No "Read more" on "Canadian government detects…" and "European
+  Commission warns EU Academy users…", though their links work and their
+  rows differ in nothing from cards that have one (both from the "EU AI
+  Act" search).
+- /pulse/eu-lays-out-11-4-billion-… reproduces three paragraphs of AP's
+  article verbatim, credited "Associate Press".
+- Category tags show codes (EU_AI_ACT; once "EU AI Act"); two marketing
+  items have none.
+Also seen: the Meta marketing item has a slug whose page is a 404; nothing
+links to it (no social post links to a Pulse page).
+
+**Analytics**, since 16 Nov (when Umami events began, D-180), database /
+Umami: check_landing 60/58, quiz_completed 10/10, results_viewed 1/1,
+app_landing 8/7, scope_completed 12/9, scope_answer 4/8 (the 2 Dec test
+rows were deleted from the database, not from Umami), signup 2/1.
+- **The signup gap is a double count:** funnel_delivery recorded `signup`
+  (source "confirmed") for each report emailed after the address is
+  confirmed, so the Acquisition page's "Signups" said 3 for 2 accounts.
+  Now `reports_sent`; `migration_d234_reports_sent.sql` adds the name to
+  record_funnel_event and renames the rows already recorded.
 
 ---
 
