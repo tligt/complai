@@ -44,6 +44,9 @@ SCHEDULE = [("ended", 0), ("missing", 7), ("why", 21),
             ("access_closed", ACCESS_DAYS)]
 DELETION_EMAILS = ("access_closing", "access_closed")
 WINBACK_EMAILS = ("ended", "missing", "why")
+# D-236: while the owner is marked "replied" (in conversation with Fabrice),
+# only the factual "trial has ended" goes; the nudges wait.
+PAUSED_WHEN_REPLIED = ("missing", "why")
 
 
 def days_since(ended_at: datetime, now: datetime) -> int:
@@ -68,8 +71,9 @@ def access_closed(closes_at: datetime | None, now: datetime) -> bool:
 
 def next_email(day: int, sent: set[str], opted_out: bool = False,
                closes_at: datetime | None = None, delete_after: datetime | None = None,
-               now: datetime | None = None) -> str | None:
-    """The email due, or None. Notices follow the stored dates once fixed."""
+               now: datetime | None = None, replied: bool = False) -> str | None:
+    """The email due, or None. Notices follow the stored dates once fixed.
+    `replied`: no missing/why (D-236); the notices are unaffected."""
     if day < 0:
         return None
     if closes_at and delete_after and now:
@@ -83,7 +87,8 @@ def next_email(day: int, sent: set[str], opted_out: bool = False,
         return None if "access_closing" in sent else "access_closing"
     if opted_out:
         return None
-    due = [k for k, d in SCHEDULE if k in WINBACK_EMAILS and d <= day]
+    due = [k for k, d in SCHEDULE if k in WINBACK_EMAILS and d <= day
+           and not (replied and k in PAUSED_WHEN_REPLIED)]
     if not due or due[-1] in sent:
         return None
     return due[-1]

@@ -76,6 +76,11 @@ check("day 3, sent: nothing", ET.next_email(3, {"ended"}) is None)
 check("day 7: missing", ET.next_email(7, {"ended"}) == "missing")
 check("day 21: why", ET.next_email(21, {"ended", "missing"}) == "why")
 check("late (day 9, nothing sent): only the latest", ET.next_email(9, set()) == "missing")
+# D-236: "replied" pauses the nudges, not the facts
+check("replied: ended still goes", ET.next_email(0, set(), replied=True) == "ended")
+check("replied: no missing", ET.next_email(7, {"ended"}, replied=True) is None)
+check("replied: no why", ET.next_email(21, {"ended"}, replied=True) is None)
+check("replied: access notice still goes", ET.next_email(40, {"ended"}, replied=True) == "access_closing")
 check("day 30, all sent: nothing", ET.next_email(30, {"ended", "missing", "why"}) is None)
 check("opted out: no win-back", ET.next_email(0, set(), opted_out=True) is None)
 WB = {"ended", "missing", "why"}

@@ -68,8 +68,11 @@ check("no step_b after stuck", OB.next_email(5, {**D3, "stuck": ago(24)}, NOW, F
 check("no stuck twice", OB.next_email(5, {**D3, "stuck": ago(24)}, NOW, False, 0) is None)
 check("step_c after stuck", OB.next_email(6, {**D3, "stuck": ago(48)}, NOW, False, 0) == "step_c")
 check("late start day 5: stuck", OB.next_email(5, {"welcome": ago(24)}, NOW, False, 0) == "stuck")
-check("replied: step_b, not stuck", OB.next_email(4, D3, NOW, False, 0, replied=True) == "step_b")
-check("replied after stuck: no step_b", OB.next_email(5, {**D3, "stuck": ago(24)}, NOW, False, 0, replied=True) is None)
+check("replied: nothing on day 4", OB.next_email(4, D3, NOW, False, 0, replied=True) is None)
+check("replied: nothing on day 1", OB.next_email(1, {"welcome": ago(24)}, NOW, False, 0, replied=True) is None)
+check("replied: no wrapup when all done", OB.next_email(8, D3, NOW, True, 5, replied=True) is None)
+check("replied: welcome still first", OB.next_email(0, {}, NOW, False, 0, replied=True) == "welcome")
+check("cleared: picks up at step_c", OB.next_email(6, D3, NOW, False, 0) == "step_c")
 check("all done day 4: wrapup, not stuck", OB.next_email(4, D3, NOW, True, 5) == "wrapup")
 for lang, hello, subj in (("en", "Hello", "Stuck somewhere?"), ("nl", "Hallo", "Ergens vastgelopen?"),
                           ("fr", "Bonjour", "Un point de blocage ?")):

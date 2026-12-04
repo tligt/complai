@@ -2,8 +2,9 @@
 --
 -- Replies land in Fabrice's inbox, so the system can't see them. Marked by
 -- hand in the back office (Lifecycle → an account → "Mark as replied"); while
--- it is set, the day-4 "Stuck somewhere?" email is skipped and the normal
--- step email goes instead. NULL = not marked.
+-- it is set, the onboarding emails after the welcome and the drop-out nudges
+-- (missing, why) pause; trial-ending and access/deletion notices still go.
+-- NULL = not marked.
 --
 -- Run once (psql -1, ON_ERROR_STOP), then NOTIFY pgrst, 'reload schema'.
 

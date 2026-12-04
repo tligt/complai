@@ -10021,8 +10021,16 @@ you?"). This one asks what is in the way, in between.
   (`migration_d236_replied.sql`) is set by hand from Back office →
   Lifecycle → an account → "Mark as replied" (the same button clears it).
   The table has a "Replied" column, and the account's history records when
-  it was marked. While it is set, the account gets step_b instead of the
-  stuck email. **Deployed 4 Dec** (463b430): migration on production's
+  it was marked. First version: while it was set, the account got step_b
+  instead of the stuck email.
+- **"Replied" now pauses the nudges** (the user, same day: once someone
+  replies, the flow should stop, but not the notices). While set, there are
+  no onboarding emails after the welcome (personal, steps, stuck, wrap-up)
+  and no drop-out nudges (missing, why). The trial-ending emails (day 10,
+  day 13) and the "trial has ended", access and deletion notices still go,
+  because they carry dates the owner needs. Clear the flag and the flow
+  picks up from where the account is. The back office's "next planned"
+  follows the same rules. **Deployed 4 Dec** (463b430): migration on production's
   database (`psql -1`), schema reloaded, then `deploy/update.sh`. App,
   admin and quiz are healthy; on the server `test_onboarding.py` passes,
   and the job's dry run found nothing due.

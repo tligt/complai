@@ -127,7 +127,7 @@ def run(dry_run: bool = False) -> None:
                 day = ET.days_since(ends, now)
                 closes, gone = _ts(acc.get("access_closes_at")), _ts(acc.get("delete_after"))
                 key = ET.next_email(day, set(sent_by_flow.get(ET.FLOW, {})), opted_out,
-                                    closes, gone, now)
+                                    closes, gone, now, replied=bool(acc.get("replied_at")))
                 if key:
                     flow = ET.FLOW
                     if key == "access_closing":

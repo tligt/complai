@@ -76,7 +76,12 @@ def stage_of(acc: dict | None, now: datetime, since: datetime | None = None) -> 
     return "registered", None
 
 
-def next_planned(stage: str, day: int | None, sent: set[str]) -> tuple[int, str] | None:
+# D-236: what a "replied" account does not get (the job's rules, mirrored).
+PAUSED_WHEN_REPLIED = {k for k, _ in OB.SCHEDULE if k != "welcome"} | set(ET.PAUSED_WHEN_REPLIED)
+
+
+def next_planned(stage: str, day: int | None, sent: set[str],
+                 replied: bool = False) -> tuple[int, str] | None:
     """The next email the lane plans for this account (its day and name), or
     None. Like the job: an email due and not sent goes first (the most recent
     due — older missed ones are passed over); else the next one ahead. The
@@ -86,7 +91,8 @@ def next_planned(stage: str, day: int | None, sent: set[str]) -> tuple[int, str]
     sent = OB.slots_sent(sent)                   # D-236: "stuck" fills step_b's slot
     if stage == "trial" and day < OB.FLOW_END_DAY and "welcome" not in sent:
         return 0, "welcome"                      # the job always sends it first
-    live = sorted((d, k) for d, k, _f, on in LANES[stage][1] if on)
+    live = sorted((d, k) for d, k, _f, on in LANES[stage][1]
+                  if on and not (replied and k in PAUSED_WHEN_REPLIED))
     due = [(d, k) for d, k in live if d <= day]
     if due and due[-1][1] not in sent:
         return due[-1]
@@ -135,7 +141,8 @@ def load(sb, include_internal: bool = False) -> list[dict]:
             "name": (company or {}).get("company_name") or acc.get("name") or owner.get("email") or "—",
             "stage": stage, "day": day, "internal": internal,
             "emails": sent, "opted_out": owner.get("lifecycle_emails_off_at"),
-            "next": next_planned(stage, day, {e["email_key"] for e in sent}),
+            "next": next_planned(stage, day, {e["email_key"] for e in sent},
+                                 bool(acc.get("replied_at"))),
         })
     # Signed up, never got an account (free check sign-ups before D-211).
     for pid, p in profiles.items():

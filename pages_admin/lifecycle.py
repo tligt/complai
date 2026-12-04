@@ -146,17 +146,19 @@ if sel:
                + f" · owner {(sel['owner'] or {}).get('email', '—')}"
                + (f" · language {(sel['owner'] or {}).get('ui_language') or 'en'}"))
     # D-236: replies to Fabrice's personal emails land in his inbox, so they
-    # are marked here; while marked, the day-4 "Stuck somewhere?" is skipped.
+    # are marked here; while marked, the nudges pause (notices still go).
     acc = sel.get("account")
     if acc:
         replied = acc.get("replied_at")
         if replied:
-            st.caption(f"Marked as replied on {str(replied)[:10]}: the day-4 \"Stuck somewhere?\" "
-                       "email is skipped (the normal step email goes instead).")
+            st.caption(f"Marked as replied on {str(replied)[:10]}: onboarding emails and "
+                       "the drop-out nudges (missed updates, \"What stopped you?\") are paused. "
+                       "Trial-ending and access/deletion notices still go. Clear it to resume.")
         if st.button("Clear \"replied\"" if replied else "Mark as replied",
                      icon="↩️" if replied else "✉️", key=f"lc_replied_{acc['id']}",
-                     help="The owner answered one of your personal emails. While marked, the day-4 "
-                          "\"Stuck somewhere?\" email is not sent."):
+                     help="You are in conversation with the owner. While marked, the onboarding "
+                          "emails and the drop-out nudges pause; trial-ending and access/deletion "
+                          "notices still go."):
             sb.table("accounts").update(
                 {"replied_at": None if replied else datetime.now(timezone.utc).isoformat()}
             ).eq("id", acc["id"]).execute()
