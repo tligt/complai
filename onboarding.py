@@ -14,7 +14,8 @@ over at day 10). Days count from the trial's start (its end minus TRIAL_DAYS).
                        5 steps is done — plain text from Fabrice, "what's in
                        the way?"; it takes step_b's slot, so no extra email.
     replied            accounts.replied_at set by hand (Fabrice is talking with
-                       the owner): nothing after the welcome until cleared.
+                       the owner): nothing after the welcome until resumed
+                       (resumed_at; replied_at itself is never cleared).
                        Trial-ending and expiry notices still go (D-236).
     day 8   wrapup     "you're set up" (5 of 5), or "3 of 5 done, 2 to go"
 
@@ -80,6 +81,17 @@ def first_pending(done: dict[str, bool]) -> str | None:
     return next((k for k in STEP_ORDER if not done.get(k)), None)
 
 
+def paused(acc: dict | None) -> bool:
+    """D-236: the nudges wait while the owner's latest reply (replied_at, set
+    by hand, never cleared) is newer than the latest "resume" (resumed_at)."""
+    def _t(v):
+        if not v:
+            return None
+        return v if isinstance(v, datetime) else datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+    replied, resumed = _t((acc or {}).get("replied_at")), _t((acc or {}).get("resumed_at"))
+    return bool(replied) and (resumed is None or resumed < replied)
+
+
 def slots_sent(sent) -> set[str]:
     """The schedule's slots already used: "stuck" fills step_b's."""
     keys = set(sent)
@@ -91,7 +103,7 @@ def next_email(day: int, sent: dict[str, datetime], now: datetime,
     """The onboarding email to send now, or None. `sent`: key → when.
     `n_done`: setup steps done, for the stuck email (None: never stuck).
     `replied`: the owner is in conversation with Fabrice (accounts.replied_at):
-    after the welcome, the flow pauses (D-236); clear it and it picks up."""
+    after the welcome, the flow pauses (D-236) until resumed (see paused())."""
     if day < 0 or day >= FLOW_END_DAY:
         return None
     if sent and now - max(sent.values()) < MIN_GAP:

@@ -10032,7 +10032,16 @@ you?"). This one asks what is in the way, in between.
   picks up from where the account is. The back office's "next planned"
   follows the same rules. **Deployed 4 Dec** (8c717a9): apps healthy; on
   the server the three lifecycle test files pass and the dry run found
-  nothing due. **Deployed 4 Dec** (463b430): migration on production's
+  nothing due.
+- **"Resume" instead of clearing** (the user, same day: the reply flag
+  records something the owner did, so it stays once set).
+  `accounts.resumed_at` (`migration_d236_resumed.sql`): the emails are
+  paused while replied_at is newer than resumed_at (`onboarding.paused`,
+  used by the job and the back office). The Lifecycle page offers "Mark as
+  replied", then "Resume emails" while paused, then "Mark as replied again"
+  (a new reply pauses again; it moves replied_at to the latest reply). The
+  "Replied" column shows paused or resumed, and the history shows the
+  latest of each. **Deployed 4 Dec** (463b430): migration on production's
   database (`psql -1`), schema reloaded, then `deploy/update.sh`. App,
   admin and quiz are healthy; on the server `test_onboarding.py` passes,
   and the job's dry run found nothing due.

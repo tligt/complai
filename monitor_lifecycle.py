@@ -109,7 +109,7 @@ def run(dry_run: bool = False) -> None:
                 if day < OB.FLOW_END_DAY:
                     done = OB.step_status(sb, client)
                     key = OB.next_email(day, sent_by_flow.get(OB.FLOW, {}), now, all(done.values()),
-                                        sum(done.values()), replied=bool(acc.get("replied_at")))
+                                        sum(done.values()), replied=OB.paused(acc))
                     if key:
                         flow = OB.FLOW
                         detail = OB.first_pending(done) if key in OB.STEP_EMAILS + ("wrapup", OB.STUCK) else None
@@ -127,7 +127,7 @@ def run(dry_run: bool = False) -> None:
                 day = ET.days_since(ends, now)
                 closes, gone = _ts(acc.get("access_closes_at")), _ts(acc.get("delete_after"))
                 key = ET.next_email(day, set(sent_by_flow.get(ET.FLOW, {})), opted_out,
-                                    closes, gone, now, replied=bool(acc.get("replied_at")))
+                                    closes, gone, now, replied=OB.paused(acc))
                 if key:
                     flow = ET.FLOW
                     if key == "access_closing":

@@ -72,7 +72,14 @@ check("replied: nothing on day 4", OB.next_email(4, D3, NOW, False, 0, replied=T
 check("replied: nothing on day 1", OB.next_email(1, {"welcome": ago(24)}, NOW, False, 0, replied=True) is None)
 check("replied: no wrapup when all done", OB.next_email(8, D3, NOW, True, 5, replied=True) is None)
 check("replied: welcome still first", OB.next_email(0, {}, NOW, False, 0, replied=True) == "welcome")
-check("cleared: picks up at step_c", OB.next_email(6, D3, NOW, False, 0) == "step_c")
+check("paused: never replied", not OB.paused({"replied_at": None}))
+check("paused: no account", not OB.paused(None))
+check("paused: replied", OB.paused({"replied_at": "2026-12-04T10:00:00+00:00"}))
+check("paused: resumed after the reply", not OB.paused({"replied_at": "2026-12-04T10:00:00+00:00",
+                                                        "resumed_at": "2026-12-05T09:00:00Z"}))
+check("paused: replied again after resuming", OB.paused({"replied_at": "2026-12-06T10:00:00+00:00",
+                                                          "resumed_at": "2026-12-05T09:00:00Z"}))
+check("resumed: picks up at step_c", OB.next_email(6, D3, NOW, False, 0) == "step_c")
 check("all done day 4: wrapup, not stuck", OB.next_email(4, D3, NOW, True, 5) == "wrapup")
 for lang, hello, subj in (("en", "Hello", "Stuck somewhere?"), ("nl", "Hallo", "Ergens vastgelopen?"),
                           ("fr", "Bonjour", "Un point de blocage ?")):

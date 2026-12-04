@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 import streamlit as st
 
 import lifecycle_view as LV
+import onboarding as OB
 import table_view as tv
 from database import get_supabase_admin
 
@@ -123,7 +124,8 @@ table_rows = [{
         "next": ((f"now: {r['next'][1]}" if r["day"] is not None and r["next"][0] <= r["day"]
                   else f"day {r['next'][0]}: {r['next'][1]}") if r["next"] else None),
         "stop": "yes" if r["opted_out"] else None,
-        "replied": "yes" if (r["account"] or {}).get("replied_at") else None,
+        "replied": (("paused" if OB.paused(r["account"]) else "resumed")
+                    if (r["account"] or {}).get("replied_at") else None),
     },
     "actions": [{"id": "open", "label": "History", "icon": "📜"}],
 } for r in rows]
@@ -149,19 +151,28 @@ if sel:
     # are marked here; while marked, the nudges pause (notices still go).
     acc = sel.get("account")
     if acc:
-        replied = acc.get("replied_at")
-        if replied:
-            st.caption(f"Marked as replied on {str(replied)[:10]}: onboarding emails and "
-                       "the drop-out nudges (missed updates, \"What stopped you?\") are paused. "
-                       "Trial-ending and access/deletion notices still go. Clear it to resume.")
-        if st.button("Clear \"replied\"" if replied else "Mark as replied",
-                     icon="↩️" if replied else "✉️", key=f"lc_replied_{acc['id']}",
-                     help="You are in conversation with the owner. While marked, the onboarding "
-                          "emails and the drop-out nudges pause; trial-ending and access/deletion "
-                          "notices still go."):
-            sb.table("accounts").update(
-                {"replied_at": None if replied else datetime.now(timezone.utc).isoformat()}
-            ).eq("id", acc["id"]).execute()
+        # replied_at is never cleared (it records what the owner did); "Resume"
+        # sets resumed_at, and a later reply pauses again.
+        now_iso = datetime.now(timezone.utc).isoformat()
+        is_paused = OB.paused(acc)
+        if is_paused:
+            st.caption(f"Replied on {str(acc['replied_at'])[:10]}: onboarding emails and the "
+                       "drop-out nudges (missed updates, \"What stopped you?\") are paused. "
+                       "Trial-ending and access/deletion notices still go.")
+        elif acc.get("replied_at"):
+            st.caption(f"Replied on {str(acc['replied_at'])[:10]}; emails resumed on "
+                       f"{str(acc.get('resumed_at'))[:10]}.")
+        c1, c2 = st.columns(2)
+        if c1.button("Mark as replied again" if acc.get("replied_at") else "Mark as replied",
+                     icon="✉️", key=f"lc_replied_{acc['id']}", disabled=is_paused,
+                     help="The owner answered one of your emails. Pauses the onboarding emails and "
+                          "the drop-out nudges; trial-ending and access/deletion notices still go."):
+            sb.table("accounts").update({"replied_at": now_iso}).eq("id", acc["id"]).execute()
+            st.rerun()
+        if is_paused and c2.button("Resume emails", icon="▶️", key=f"lc_resume_{acc['id']}",
+                                   help="Restart the paused emails from where the account is. "
+                                        "The reply stays on record."):
+            sb.table("accounts").update({"resumed_at": now_iso}).eq("id", acc["id"]).execute()
             st.rerun()
     events = LV.history(sb, sel)
     if events:

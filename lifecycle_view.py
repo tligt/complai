@@ -142,7 +142,7 @@ def load(sb, include_internal: bool = False) -> list[dict]:
             "stage": stage, "day": day, "internal": internal,
             "emails": sent, "opted_out": owner.get("lifecycle_emails_off_at"),
             "next": next_planned(stage, day, {e["email_key"] for e in sent},
-                                 bool(acc.get("replied_at"))),
+                                 OB.paused(acc)),
         })
     # Signed up, never got an account (free check sign-ups before D-211).
     for pid, p in profiles.items():
@@ -182,8 +182,10 @@ def history(sb, row: dict) -> list[tuple[datetime, str]]:
                     + (f" ({e['detail']})" if e.get("detail") else "")))
     if row.get("opted_out"):
         out.append((_ts(row["opted_out"]), "Used the \"stop these emails\" link"))
-    if acc and acc.get("replied_at"):                       # D-236
-        out.append((_ts(acc["replied_at"]), "Marked as replied to Fabrice"))
+    if acc and acc.get("replied_at"):                       # D-236 (latest of each)
+        out.append((_ts(acc["replied_at"]), "Marked as replied to Fabrice: emails paused"))
+    if acc and acc.get("resumed_at"):
+        out.append((_ts(acc["resumed_at"]), "Emails resumed"))
     if owner.get("id"):
         s = sb.table("app_sessions").select("created_at").eq("user_id", owner["id"]) \
             .order("created_at", desc=True).limit(1).execute().data
