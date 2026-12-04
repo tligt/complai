@@ -10022,7 +10022,10 @@ you?"). This one asks what is in the way, in between.
   Lifecycle → an account → "Mark as replied" (the same button clears it).
   The table has a "Replied" column, and the account's history records when
   it was marked. While it is set, the account gets step_b instead of the
-  stuck email.
+  stuck email. **Deployed 4 Dec** (463b430): migration on production's
+  database (`psql -1`), schema reloaded, then `deploy/update.sh`. App,
+  admin and quiz are healthy; on the server `test_onboarding.py` passes,
+  and the job's dry run found nothing due.
 - Checked: `test_onboarding.py` (scheduling, all three languages),
   `test_lifecycle_view.py`, `test_lifecycle.py`, `test_email_language.py`.
 - **Deployed 4 Dec** (645653b): `deploy/update.sh`, and app, admin and quiz
