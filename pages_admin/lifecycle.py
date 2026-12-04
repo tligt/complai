@@ -123,6 +123,7 @@ table_rows = [{
         "next": ((f"now: {r['next'][1]}" if r["day"] is not None and r["next"][0] <= r["day"]
                   else f"day {r['next'][0]}: {r['next'][1]}") if r["next"] else None),
         "stop": "yes" if r["opted_out"] else None,
+        "replied": "yes" if (r["account"] or {}).get("replied_at") else None,
     },
     "actions": [{"id": "open", "label": "History", "icon": "📜"}],
 } for r in rows]
@@ -131,6 +132,7 @@ hit = tv.table(table_rows, [
     {"key": "stage", "label": "Stage"}, {"key": "day", "label": "Day"},
     {"key": "sent", "label": "Emails"}, {"key": "last", "label": "Last email"},
     {"key": "next", "label": "Next planned"}, {"key": "stop", "label": "Stopped emails"},
+    {"key": "replied", "label": "Replied"},
 ], key="lifecycle", sort=("stage", "asc"), current=st.session_state.get("lc_open"))
 if hit:
     st.session_state["lc_open"] = hit["row"]
@@ -143,6 +145,22 @@ if sel:
     st.caption(f"{LV.STAGES[sel['stage']]}" + (f", day {sel['day']}" if sel["day"] is not None else "")
                + f" · owner {(sel['owner'] or {}).get('email', '—')}"
                + (f" · language {(sel['owner'] or {}).get('ui_language') or 'en'}"))
+    # D-236: replies to Fabrice's personal emails land in his inbox, so they
+    # are marked here; while marked, the day-4 "Stuck somewhere?" is skipped.
+    acc = sel.get("account")
+    if acc:
+        replied = acc.get("replied_at")
+        if replied:
+            st.caption(f"Marked as replied on {str(replied)[:10]}: the day-4 \"Stuck somewhere?\" "
+                       "email is skipped (the normal step email goes instead).")
+        if st.button("Clear \"replied\"" if replied else "Mark as replied",
+                     icon="↩️" if replied else "✉️", key=f"lc_replied_{acc['id']}",
+                     help="The owner answered one of your personal emails. While marked, the day-4 "
+                          "\"Stuck somewhere?\" email is not sent."):
+            sb.table("accounts").update(
+                {"replied_at": None if replied else datetime.now(timezone.utc).isoformat()}
+            ).eq("id", acc["id"]).execute()
+            st.rerun()
     events = LV.history(sb, sel)
     if events:
         tv.table([{"id": str(i), "cells": {"when": when, "what": what}}

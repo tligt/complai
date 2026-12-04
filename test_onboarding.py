@@ -68,6 +68,8 @@ check("no step_b after stuck", OB.next_email(5, {**D3, "stuck": ago(24)}, NOW, F
 check("no stuck twice", OB.next_email(5, {**D3, "stuck": ago(24)}, NOW, False, 0) is None)
 check("step_c after stuck", OB.next_email(6, {**D3, "stuck": ago(48)}, NOW, False, 0) == "step_c")
 check("late start day 5: stuck", OB.next_email(5, {"welcome": ago(24)}, NOW, False, 0) == "stuck")
+check("replied: step_b, not stuck", OB.next_email(4, D3, NOW, False, 0, replied=True) == "step_b")
+check("replied after stuck: no step_b", OB.next_email(5, {**D3, "stuck": ago(24)}, NOW, False, 0, replied=True) is None)
 check("all done day 4: wrapup, not stuck", OB.next_email(4, D3, NOW, True, 5) == "wrapup")
 for lang, hello, subj in (("en", "Hello", "Stuck somewhere?"), ("nl", "Hallo", "Ergens vastgelopen?"),
                           ("fr", "Bonjour", "Un point de blocage ?")):

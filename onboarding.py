@@ -12,7 +12,8 @@ over at day 10). Days count from the trial's start (its end minus TRIAL_DAYS).
     day 6   step_c  ┘
             (stuck)    D-236: day 4 instead of step_b when at most 1 of the
                        5 steps is done — plain text from Fabrice, "what's in
-                       the way?"; it takes step_b's slot, so no extra email
+                       the way?"; it takes step_b's slot, so no extra email.
+                       Not when the account is marked "replied" (replied_at).
     day 8   wrapup     "you're set up" (5 of 5), or "3 of 5 done, 2 to go"
 
 Rules (next_email):
@@ -84,9 +85,11 @@ def slots_sent(sent) -> set[str]:
 
 
 def next_email(day: int, sent: dict[str, datetime], now: datetime,
-               all_done: bool, n_done: int | None = None) -> str | None:
+               all_done: bool, n_done: int | None = None, replied: bool = False) -> str | None:
     """The onboarding email to send now, or None. `sent`: key → when.
-    `n_done`: setup steps done, for the stuck email (None: never stuck)."""
+    `n_done`: setup steps done, for the stuck email (None: never stuck).
+    `replied`: the owner already answered Fabrice (accounts.replied_at), so
+    no stuck email: step_b goes instead."""
     if day < 0 or day >= FLOW_END_DAY:
         return None
     if sent and now - max(sent.values()) < MIN_GAP:
@@ -99,7 +102,8 @@ def next_email(day: int, sent: dict[str, datetime], now: datetime,
     due = [k for k, d in SCHEDULE if d <= day and k not in used]
     if not due:
         return None
-    if due[-1] == STUCK_SLOT and n_done is not None and n_done <= STUCK_MAX_DONE:
+    if (due[-1] == STUCK_SLOT and not replied and n_done is not None
+            and n_done <= STUCK_MAX_DONE):
         return STUCK
     return due[-1]
 

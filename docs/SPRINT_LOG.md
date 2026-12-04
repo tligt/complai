@@ -10016,8 +10016,13 @@ you?"). This one asks what is in the way, in between.
 - The back office's lifecycle view counts stuck as step_b's slot.
   `monitor_lifecycle.py` passes the step count and records the first
   pending step as its detail.
-- **Known gap:** replies go to Fabrice's inbox, so someone who answered
-  the day-1 note can still get this one.
+- **"Replied" flag** (the user, same day): replies land in Fabrice's
+  inbox, so the system can't see them. `accounts.replied_at`
+  (`migration_d236_replied.sql`) is set by hand from Back office →
+  Lifecycle → an account → "Mark as replied" (the same button clears it).
+  The table has a "Replied" column, and the account's history records when
+  it was marked. While it is set, the account gets step_b instead of the
+  stuck email.
 - Checked: `test_onboarding.py` (scheduling, all three languages),
   `test_lifecycle_view.py`, `test_lifecycle.py`, `test_email_language.py`.
 - **Deployed 4 Dec** (645653b): `deploy/update.sh`, and app, admin and quiz

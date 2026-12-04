@@ -175,6 +175,8 @@ def history(sb, row: dict) -> list[tuple[datetime, str]]:
                     + (f" ({e['detail']})" if e.get("detail") else "")))
     if row.get("opted_out"):
         out.append((_ts(row["opted_out"]), "Used the \"stop these emails\" link"))
+    if acc and acc.get("replied_at"):                       # D-236
+        out.append((_ts(acc["replied_at"]), "Marked as replied to Fabrice"))
     if owner.get("id"):
         s = sb.table("app_sessions").select("created_at").eq("user_id", owner["id"]) \
             .order("created_at", desc=True).limit(1).execute().data
