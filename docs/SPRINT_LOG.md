@@ -10020,7 +10020,10 @@ you?"). This one asks what is in the way, in between.
   the day-1 note can still get this one.
 - Checked: `test_onboarding.py` (scheduling, all three languages),
   `test_lifecycle_view.py`, `test_lifecycle.py`, `test_email_language.py`.
-  **Not deployed yet.**
+- **Deployed 4 Dec** (645653b): `deploy/update.sh`, and app, admin and quiz
+  are healthy. On the server, `test_onboarding.py` passes, and
+  `monitor_lifecycle.py --dry-run` covered 2 accounts with nothing due in
+  that run.
 
 ---
 
