@@ -10051,7 +10051,10 @@ you?"). This one asks what is in the way, in between.
   replied" and per "Resume emails", with who clicked when the session has a
   user id. `lifecycle_view.mark_reply` writes the row and the account's
   latest date; the email job still reads only those dates. The account
-  history lists every mark in order. **Deployed 4 Dec** (463b430): migration on production's
+  history lists every mark in order. **Deployed 4 Dec** (3e10297):
+  migration on production (no marks existed yet to copy), then
+  `deploy/update.sh`; apps healthy; on the server the three lifecycle
+  test files pass and the API reads the new table. **Deployed 4 Dec** (463b430): migration on production's
   database (`psql -1`), schema reloaded, then `deploy/update.sh`. App,
   admin and quiz are healthy; on the server `test_onboarding.py` passes,
   and the job's dry run found nothing due.
