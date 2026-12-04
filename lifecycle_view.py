@@ -182,16 +182,30 @@ def history(sb, row: dict) -> list[tuple[datetime, str]]:
                     + (f" ({e['detail']})" if e.get("detail") else "")))
     if row.get("opted_out"):
         out.append((_ts(row["opted_out"]), "Used the \"stop these emails\" link"))
-    if acc and acc.get("replied_at"):                       # D-236 (latest of each)
-        out.append((_ts(acc["replied_at"]), "Marked as replied to Fabrice: emails paused"))
-    if acc and acc.get("resumed_at"):
-        out.append((_ts(acc["resumed_at"]), "Emails resumed"))
+    if acc:                                                 # D-236: every mark, in order
+        for m in sb.table("lifecycle_replies").select("kind, at").eq("account_id", acc["id"])                 .order("at").execute().data or []:
+            out.append((_ts(m["at"]), REPLY_LABELS.get(m["kind"], m["kind"])))
     if owner.get("id"):
         s = sb.table("app_sessions").select("created_at").eq("user_id", owner["id"]) \
             .order("created_at", desc=True).limit(1).execute().data
         if s:
             out.append((_ts(s[0]["created_at"]), "Last sign-in"))
     return sorted([x for x in out if x[0]], key=lambda x: x[0])
+
+
+REPLY_LABELS = {"replied": "Marked as replied to Fabrice: emails paused",
+                "resumed": "Emails resumed"}
+
+
+def mark_reply(sb, account_id: str, kind: str, by_user_id: str | None = None) -> None:
+    """D-236: log a "replied" or "resumed" mark (lifecycle_replies keeps every
+    one), and set the account's latest, which the email job reads."""
+    if kind not in REPLY_LABELS:
+        raise ValueError(kind)
+    now = datetime.now(timezone.utc).isoformat()
+    sb.table("lifecycle_replies").insert({"account_id": account_id, "kind": kind, "at": now,
+                                          "by_user_id": by_user_id}).execute()
+    sb.table("accounts").update({f"{kind}_at": now}).eq("id", account_id).execute()
 
 
 def prospects(sb, days: int = 30) -> dict[str, int]:

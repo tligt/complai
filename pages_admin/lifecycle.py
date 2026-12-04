@@ -108,6 +108,16 @@ if not rows:
     st.stop()
 
 
+def _admin_id() -> str | None:
+    """Who clicked, for lifecycle_replies.by_user_id (None if not a user id)."""
+    import uuid
+    v = st.session_state.get("user_id")
+    try:
+        return str(uuid.UUID(str(v)))
+    except (ValueError, TypeError):
+        return None
+
+
 def _last(r):
     if not r["emails"]:
         return None
@@ -152,8 +162,9 @@ if sel:
     acc = sel.get("account")
     if acc:
         # replied_at is never cleared (it records what the owner did); "Resume"
-        # sets resumed_at, and a later reply pauses again.
-        now_iso = datetime.now(timezone.utc).isoformat()
+        # sets resumed_at, and a later reply pauses again. Every mark is kept
+        # in lifecycle_replies and listed in the history below.
+        by = _admin_id()
         is_paused = OB.paused(acc)
         if is_paused:
             st.caption(f"Replied on {str(acc['replied_at'])[:10]}: onboarding emails and the "
@@ -167,12 +178,12 @@ if sel:
                      icon="✉️", key=f"lc_replied_{acc['id']}", disabled=is_paused,
                      help="The owner answered one of your emails. Pauses the onboarding emails and "
                           "the drop-out nudges; trial-ending and access/deletion notices still go."):
-            sb.table("accounts").update({"replied_at": now_iso}).eq("id", acc["id"]).execute()
+            LV.mark_reply(sb, acc["id"], "replied", by)
             st.rerun()
         if is_paused and c2.button("Resume emails", icon="▶️", key=f"lc_resume_{acc['id']}",
                                    help="Restart the paused emails from where the account is. "
                                         "The reply stays on record."):
-            sb.table("accounts").update({"resumed_at": now_iso}).eq("id", acc["id"]).execute()
+            LV.mark_reply(sb, acc["id"], "resumed", by)
             st.rerun()
     events = LV.history(sb, sel)
     if events:
