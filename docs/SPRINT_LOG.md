@@ -10030,7 +10030,9 @@ you?"). This one asks what is in the way, in between.
   day 13) and the "trial has ended", access and deletion notices still go,
   because they carry dates the owner needs. Clear the flag and the flow
   picks up from where the account is. The back office's "next planned"
-  follows the same rules. **Deployed 4 Dec** (463b430): migration on production's
+  follows the same rules. **Deployed 4 Dec** (8c717a9): apps healthy; on
+  the server the three lifecycle test files pass and the dry run found
+  nothing due. **Deployed 4 Dec** (463b430): migration on production's
   database (`psql -1`), schema reloaded, then `deploy/update.sh`. App,
   admin and quiz are healthy; on the server `test_onboarding.py` passes,
   and the job's dry run found nothing due.
