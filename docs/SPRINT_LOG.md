@@ -10041,7 +10041,10 @@ you?"). This one asks what is in the way, in between.
   replied", then "Resume emails" while paused, then "Mark as replied again"
   (a new reply pauses again; it moves replied_at to the latest reply). The
   "Replied" column shows paused or resumed, and the history shows the
-  latest of each. **Deployed 4 Dec** (463b430): migration on production's
+  latest of each. **Deployed 4 Dec** (ae4c3e2): migration on production
+  (`psql -1`), schema reloaded, `deploy/update.sh`; apps healthy; on the
+  server the three lifecycle test files pass and the dry run found nothing
+  due. **Deployed 4 Dec** (463b430): migration on production's
   database (`psql -1`), schema reloaded, then `deploy/update.sh`. App,
   admin and quiz are healthy; on the server `test_onboarding.py` passes,
   and the job's dry run found nothing due.
