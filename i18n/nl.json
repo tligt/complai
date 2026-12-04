@@ -1692,5 +1692,13 @@
  "Your regulations call for {total} documents, and RECOSA can write them for {company} in minutes: four days are enough to set up the essentials.": "Uw regelgeving vraagt {total} documenten, en RECOSA kan ze in enkele minuten voor {company} schrijven: vier dagen volstaan om het essentiële op te zetten.",
  "Until {closes} you can still open RECOSA to see and download everything, read-only. After that, access closes, and on {gone} the account and everything in it are deleted.": "Tot {closes} kunt u RECOSA nog openen om alles te bekijken en te downloaden, alleen-lezen. Daarna sluit de toegang, en op {gone} worden het account en alles erin verwijderd.",
  "P.S. Rather not get these emails? Click here and I'll stop: {url}": "P.S. Liever geen e-mails meer? Klik hier en ik stop: {url}",
- "in Italian": "in het Italiaans"
+ "in Italian": "in het Italiaans",
+ "You started your RECOSA trial a few days ago, but the setup hasn't really got going yet. That happens a lot, and I'd like to know what's in the way:": "U bent enkele dagen geleden uw proefperiode van RECOSA gestart, maar de opstart is nog niet echt op gang gekomen. Dat gebeurt vaak, en ik wil graag weten wat u tegenhoudt:",
+ "no time right now,": "nu geen tijd,",
+ "not sure where to start, or which regulations apply to you,": "niet zeker waar te beginnen, of welke regelgeving op u van toepassing is,",
+ "something you need that RECOSA doesn't do,": "iets wat u nodig hebt en RECOSA niet doet,",
+ "or something that didn't work.": "of iets wat niet werkte.",
+ "One line in reply is enough. If it's easier, we can also have a 15-minute call: we fill in your company profile together, and you have the base everything else builds on. Just reply \"call\" and I'll suggest a time.": "Eén regel als antwoord volstaat. Als dat makkelijker is, kunnen we ook een kwartiertje bellen: dan vullen we samen uw bedrijfsprofiel in, en hebt u de basis waarop al de rest voortbouwt. Antwoord gewoon \"bellen\" en ik stel een moment voor.",
+ "Your trial has {days} days left.": "Uw proefperiode loopt nog {days} dagen.",
+ "Stuck somewhere?": "Ergens vastgelopen?"
 }

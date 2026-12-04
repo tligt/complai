@@ -57,6 +57,29 @@ check("all done, wrapup sent: nothing", OB.next_email(5, {"welcome": ago(99), "w
 check("day 10: flow 2's turn", OB.next_email(10, {}, NOW, False) is None)
 check("before the trial: nothing", OB.next_email(-1, {}, NOW, False) is None)
 
+# D-236: the stuck email takes step_b's slot when at most 1 step is done
+D3 = {"welcome": ago(96), "personal": ago(72), "step_a": ago(48)}
+check("stuck on day 4, nothing done", OB.next_email(4, D3, NOW, False, 0) == "stuck")
+check("stuck on day 4, profile only", OB.next_email(4, D3, NOW, False, 1) == "stuck")
+check("step_b on day 4, 2 done", OB.next_email(4, D3, NOW, False, 2) == "step_b")
+check("step_b when n_done unknown", OB.next_email(4, D3, NOW, False) == "step_b")
+check("stuck not on day 2", OB.next_email(2, {"welcome": ago(48), "personal": ago(24)}, NOW, False, 0) == "step_a")
+check("no step_b after stuck", OB.next_email(5, {**D3, "stuck": ago(24)}, NOW, False, 3) is None)
+check("no stuck twice", OB.next_email(5, {**D3, "stuck": ago(24)}, NOW, False, 0) is None)
+check("step_c after stuck", OB.next_email(6, {**D3, "stuck": ago(48)}, NOW, False, 0) == "step_c")
+check("late start day 5: stuck", OB.next_email(5, {"welcome": ago(24)}, NOW, False, 0) == "stuck")
+check("all done day 4: wrapup, not stuck", OB.next_email(4, D3, NOW, True, 5) == "wrapup")
+for lang, hello, subj in (("en", "Hello", "Stuck somewhere?"), ("nl", "Hallo", "Ergens vastgelopen?"),
+                          ("fr", "Bonjour", "Un point de blocage ?")):
+    e = OE.compose("stuck", lang=lang, base_url="b", stop_url="https://s/?stop_emails=x", company="Acme",
+                   done=NONE_DONE, ends_at=NOW + timedelta(days=10), now=NOW)
+    check(f"stuck {lang}: plain, from Fabrice, translated",
+          e.html is None and e.sender == OE.PERSONAL_SENDER and e.subject == subj
+          and e.text.startswith(hello) and "10" in e.text and "stop" not in e.text.lower()
+          and "{" not in e.text and e.text.count("\n- ") == 4)
+e = OE.compose("stuck", lang="en", base_url="b", stop_url="s", company=None, done=NONE_DONE)
+check("stuck without a trial end: no days line", "days left" not in e.text and "{" not in e.text)
+
 # Steps
 check("first pending", OB.first_pending({**NONE_DONE, "profile": True}) == "inventory")
 check("none pending", OB.first_pending({k: True for k in OB.STEP_ORDER}) is None)

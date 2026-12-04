@@ -1,5 +1,5 @@
 """
-onboarding_emails.py — D-212. The six onboarding emails, in the reader's
+onboarding_emails.py — D-212. The six onboarding emails (seven with D-236's stuck), in the reader's
 language (the English text is the catalogue key, as everywhere: i18n.py).
 
 compose(key, ...) → Email: subject, text, html (None for the personal one,
@@ -153,6 +153,29 @@ def compose(key: str, *, lang: str, base_url: str, stop_url: str,
                      "RECOSA useful for you.", lang) + "\n\n"
                 + "Fabrice\n" + tr("Founder, RECOSA", lang) + "\nrecosa.eu")
         return Email(tr("A quick question", lang), text, None, PERSONAL_SENDER)
+
+    if key == OB.STUCK:
+        # D-236: day 4, instead of step_b, when at most 1 of 5 steps is done.
+        # Plain text from Fabrice like the day-1 note, but it asks what is in
+        # the way (day 1 asked what it is for) and offers a call.
+        left = days_left(ends_at, now)
+        reasons = ["no time right now,",
+                   "not sure where to start, or which regulations apply to you,",
+                   "something you need that RECOSA doesn't do,",
+                   "or something that didn't work."]
+        text = (tr("Hello,", lang) + "\n\n"
+                + tr("You started your RECOSA trial a few days ago, but the setup hasn't really "
+                     "got going yet. That happens a lot, and I'd like to know what's in the way:",
+                     lang) + "\n\n"
+                + "\n".join("- " + tr(r, lang) for r in reasons) + "\n\n"
+                + tr("One line in reply is enough. If it's easier, we can also have a 15-minute "
+                     "call: we fill in your company profile together, and you have the base "
+                     "everything else builds on. Just reply \"call\" and I'll suggest a time.",
+                     lang) + "\n\n"
+                + (tr("Your trial has {days} days left.", lang).format(days=left) + "\n\n"
+                   if left else "")
+                + "Fabrice\n" + tr("Founder, RECOSA", lang) + "\nrecosa.eu")
+        return Email(tr("Stuck somewhere?", lang), text, None, PERSONAL_SENDER)
 
     if key == "welcome":
         from trial_ending_emails import long_date

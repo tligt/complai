@@ -83,6 +83,7 @@ def next_planned(stage: str, day: int | None, sent: set[str]) -> tuple[int, str]
     job also paces them 20 h apart."""
     if day is None or stage not in LANES:
         return None
+    sent = OB.slots_sent(sent)                   # D-236: "stuck" fills step_b's slot
     if stage == "trial" and day < OB.FLOW_END_DAY and "welcome" not in sent:
         return 0, "welcome"                      # the job always sends it first
     live = sorted((d, k) for d, k, _f, on in LANES[stage][1] if on)

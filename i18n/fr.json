@@ -1692,5 +1692,13 @@
  "Your regulations call for {total} documents, and RECOSA can write them for {company} in minutes: four days are enough to set up the essentials.": "Vos réglementations demandent {total} documents, et RECOSA peut les rédiger pour {company} en quelques minutes : quatre jours suffisent pour mettre en place l'essentiel.",
  "Until {closes} you can still open RECOSA to see and download everything, read-only. After that, access closes, and on {gone} the account and everything in it are deleted.": "Jusqu'au {closes}, vous pouvez encore ouvrir RECOSA pour tout consulter et télécharger, en lecture seule. Ensuite, l'accès se ferme, et le {gone} le compte et tout son contenu sont supprimés.",
  "P.S. Rather not get these emails? Click here and I'll stop: {url}": "P.S. Vous préférez ne plus recevoir ces e-mails ? Cliquez ici et j'arrête : {url}",
- "in Italian": "en italien"
+ "in Italian": "en italien",
+ "You started your RECOSA trial a few days ago, but the setup hasn't really got going yet. That happens a lot, and I'd like to know what's in the way:": "Vous avez commencé votre essai de RECOSA il y a quelques jours, mais la mise en place n'a pas encore vraiment démarré. C'est fréquent, et j'aimerais savoir ce qui vous freine :",
+ "no time right now,": "pas le temps pour l'instant,",
+ "not sure where to start, or which regulations apply to you,": "vous ne savez pas par où commencer, ni quelles réglementations s'appliquent à vous,",
+ "something you need that RECOSA doesn't do,": "il vous manque quelque chose que RECOSA ne fait pas,",
+ "or something that didn't work.": "ou quelque chose n'a pas fonctionné.",
+ "One line in reply is enough. If it's easier, we can also have a 15-minute call: we fill in your company profile together, and you have the base everything else builds on. Just reply \"call\" and I'll suggest a time.": "Une ligne en réponse suffit. Si c'est plus simple, on peut aussi s'appeler un quart d'heure : nous remplissons ensemble le profil de votre entreprise, et vous avez la base sur laquelle tout le reste s'appuie. Répondez simplement « appel » et je vous propose un moment.",
+ "Your trial has {days} days left.": "Il vous reste {days} jours d'essai.",
+ "Stuck somewhere?": "Un point de blocage ?"
 }

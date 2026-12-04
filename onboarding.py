@@ -10,6 +10,9 @@ over at day 10). Days count from the trial's start (its end minus TRIAL_DAYS).
     day 2   step_a  ┐
     day 4   step_b  ├  the first setup step not done yet
     day 6   step_c  ┘
+            (stuck)    D-236: day 4 instead of step_b when at most 1 of the
+                       5 steps is done — plain text from Fabrice, "what's in
+                       the way?"; it takes step_b's slot, so no extra email
     day 8   wrapup     "you're set up" (5 of 5), or "3 of 5 done, 2 to go"
 
 Rules (next_email):
@@ -40,6 +43,9 @@ MIN_GAP = timedelta(hours=20)
 SCHEDULE = [("welcome", 0), ("personal", 1), ("step_a", 2), ("step_b", 4),
             ("step_c", 6), ("wrapup", 8)]
 STEP_EMAILS = ("step_a", "step_b", "step_c")
+# D-236: sent in step_b's slot when the trial has barely started (the user,
+# 4 Dec, after a founder check-in email from another SaaS).
+STUCK, STUCK_SLOT, STUCK_MAX_DONE = "stuck", "step_b", 1
 
 # The five setup steps, in the order the product works (each feeds the next).
 # Home's guide (app_pages/dashboard.py) shows the same five.
@@ -71,9 +77,16 @@ def first_pending(done: dict[str, bool]) -> str | None:
     return next((k for k in STEP_ORDER if not done.get(k)), None)
 
 
+def slots_sent(sent) -> set[str]:
+    """The schedule's slots already used: "stuck" fills step_b's."""
+    keys = set(sent)
+    return keys | {STUCK_SLOT} if STUCK in keys else keys
+
+
 def next_email(day: int, sent: dict[str, datetime], now: datetime,
-               all_done: bool) -> str | None:
-    """The onboarding email to send now, or None. `sent`: key → when."""
+               all_done: bool, n_done: int | None = None) -> str | None:
+    """The onboarding email to send now, or None. `sent`: key → when.
+    `n_done`: setup steps done, for the stuck email (None: never stuck)."""
     if day < 0 or day >= FLOW_END_DAY:
         return None
     if sent and now - max(sent.values()) < MIN_GAP:
@@ -82,8 +95,13 @@ def next_email(day: int, sent: dict[str, datetime], now: datetime,
         return "welcome"
     if all_done:
         return "wrapup" if "wrapup" not in sent and day >= 2 else None
-    due = [k for k, d in SCHEDULE if d <= day and k not in sent]
-    return due[-1] if due else None
+    used = slots_sent(sent)
+    due = [k for k, d in SCHEDULE if d <= day and k not in used]
+    if not due:
+        return None
+    if due[-1] == STUCK_SLOT and n_done is not None and n_done <= STUCK_MAX_DONE:
+        return STUCK
+    return due[-1]
 
 
 # ── The stop link ─────────────────────────────────────────────────────────

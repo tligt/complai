@@ -9994,6 +9994,34 @@ names) too; the app's ?stop_emails= token would have been.
   sent with `url` …/?step=scope&src=claude_test and the referrer cleaned
   the same way. No funnel row to remove.
 
+### D-236 — Onboarding: "Stuck somewhere?" instead of step_b for trials not started, 4 Dec
+
+By the user, after a founder check-in email from another SaaS ("you signed
+up but haven't really used it — lack of time, something missing, or
+friction?"). Recosa already sends one such note on day 1 ("A quick
+question": what for?) and one 21 days after the trial ends ("What stopped
+you?"). This one asks what is in the way, in between.
+
+- **Day 4, instead of step_b, when at most 1 of 5 setup steps is done**
+  (the profile alone takes five minutes, so it still counts as not
+  started). It takes step_b's slot (`onboarding.slots_sent`), so there is no
+  extra email: step_c still follows on day 6, the 20-hour gap is unchanged,
+  and it is never sent twice. Two or more steps done: step_b as before.
+- Plain text from Fabrice (`PERSONAL_SENDER`), no footer, like the day-1
+  note: the subject is "Stuck somewhere?" / "Ergens vastgelopen?" / "Un point
+  de blocage ?". It gives four reasons (no time / where to start, which
+  regulations / something missing / something didn't work), a 15-minute
+  call to fill in the company profile together ("reply 'call'"), and the
+  days left. Drafts: `docs/research/stuck_trial_email_drafts.md`.
+- The back office's lifecycle view counts stuck as step_b's slot.
+  `monitor_lifecycle.py` passes the step count and records the first
+  pending step as its detail.
+- **Known gap:** replies go to Fabrice's inbox, so someone who answered
+  the day-1 note can still get this one.
+- Checked: `test_onboarding.py` (scheduling, all three languages),
+  `test_lifecycle_view.py`, `test_lifecycle.py`, `test_email_language.py`.
+  **Not deployed yet.**
+
 ---
 
 *End of record. Append at sprint close.*

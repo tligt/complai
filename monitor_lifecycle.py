@@ -108,10 +108,11 @@ def run(dry_run: bool = False) -> None:
                 day = OB.trial_day(ends, now, TRIAL_DAYS)
                 if day < OB.FLOW_END_DAY:
                     done = OB.step_status(sb, client)
-                    key = OB.next_email(day, sent_by_flow.get(OB.FLOW, {}), now, all(done.values()))
+                    key = OB.next_email(day, sent_by_flow.get(OB.FLOW, {}), now, all(done.values()),
+                                        sum(done.values()))
                     if key:
                         flow = OB.FLOW
-                        detail = OB.first_pending(done) if key in OB.STEP_EMAILS + ("wrapup",) else None
+                        detail = OB.first_pending(done) if key in OB.STEP_EMAILS + ("wrapup", OB.STUCK) else None
                         email = OE.compose(key, lang=lang, base_url=base_url, stop_url=stop_url,
                                            company=company, done=done, ends_at=ends, now=now)
                 else:

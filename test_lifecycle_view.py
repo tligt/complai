@@ -32,6 +32,7 @@ check("blocked since", LV.stage_of({"status": "blocked"}, NOW, NOW - timedelta(d
 check("churned since", LV.stage_of({"status": "cancelled"}, NOW, NOW - timedelta(days=5)) == ("churned", 5))
 
 check("next on trial day 3", LV.next_planned("trial", 3, {"welcome", "personal", "step_a"}) == (4, "step_b"))
+check("stuck fills step_b's slot (D-236)", LV.next_planned("trial", 4, {"welcome", "personal", "step_a", "stuck"}) == (6, "step_c"))
 check("next on trial day 9: trial ending", LV.next_planned("trial", 9, {"welcome", "personal", "step_a", "step_b", "step_c", "wrapup"}) == (10, "four_days"))
 check("next drop-out day 22: the access notice (D-222)",
       LV.next_planned("dropout", 22, {"ended", "missing", "why"}) == (38, "access_closing"))
